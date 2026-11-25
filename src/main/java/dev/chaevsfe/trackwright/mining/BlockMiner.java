@@ -19,6 +19,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -226,7 +228,7 @@ public final class BlockMiner {
     }
 
     public static Outcome mine(ServerLevel level, ServerPlayer player, List<BlockPos> cells, InteractionHand toolHand) {
-        Set<ItemEntity> drops = new LinkedHashSet<>();
+        Set<Entity> drops = new LinkedHashSet<>();
         Outcome outcome = withTool(player, toolHand, () -> {
             boolean hadTool = !player.getMainHandItem().isEmpty();
             int mined = 0;
@@ -239,31 +241,40 @@ public final class BlockMiner {
                     return new Outcome(mined, pos, List.of());
                 }
                 AABB reach = new AABB(pos).inflate(DROP_REACH);
-                Set<ItemEntity> present = new HashSet<>(level.getEntitiesOfClass(ItemEntity.class, reach));
+                Set<Entity> present = new HashSet<>(level.getEntitiesOfClass(Entity.class, reach, BlockMiner::isDrop));
                 boolean destroyed = player.gameMode.destroyBlock(pos);
                 if (!destroyed && level.getBlockState(pos) == before) {
                     return new Outcome(mined, pos, List.of());
                 }
                 mined++;
-                for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, reach)) {
-                    if (item.isAlive() && !present.contains(item)) {
-                        drops.add(item);
+                for (Entity drop : level.getEntitiesOfClass(Entity.class, reach, BlockMiner::isDrop)) {
+                    if (drop.isAlive() && !present.contains(drop)) {
+                        drops.add(drop);
                     }
                 }
             }
             return new Outcome(mined, null, List.of());
         });
         List<ItemStack> collected = new ArrayList<>();
-        for (ItemEntity item : drops) {
-            if (!item.isAlive()) {
+        for (Entity drop : drops) {
+            if (!drop.isAlive()) {
                 continue;
             }
+            if (drop instanceof ExperienceOrb orb) {
+                orb.teleportTo(player.getX(), player.getY(), player.getZ());
+                continue;
+            }
+            ItemEntity item = (ItemEntity) drop;
             ItemStack stack = item.getItem().copy();
             item.discard();
             collected.add(stack.copy());
             player.getInventory().placeItemBackInInventory(stack);
         }
         return new Outcome(outcome.mined(), outcome.stoppedAt(), collected);
+    }
+
+    private static boolean isDrop(Entity entity) {
+        return entity instanceof ItemEntity || entity instanceof ExperienceOrb;
     }
 
     private static <T> T withTool(ServerPlayer player, InteractionHand toolHand, Supplier<T> action) {
