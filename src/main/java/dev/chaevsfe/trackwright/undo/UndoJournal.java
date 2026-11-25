@@ -4,9 +4,11 @@ import com.simibubi.create.content.trains.track.TrackBlock;
 import dev.chaevsfe.trackwright.network.TrackwrightNetwork;
 import dev.chaevsfe.trackwright.track.BridgePermission;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.util.BlockSnapshot;
 import net.neoforged.neoforge.event.level.BlockEvent;
@@ -72,7 +74,17 @@ public final class UndoJournal {
             return null;
         }
         prune(journal, player.level().getServer().getTickCount());
-        return journal.peekFirst();
+        PlacementRecord here = newestIn(journal, player.level().dimension());
+        return here != null ? here : journal.peekFirst();
+    }
+
+    private static @Nullable PlacementRecord newestIn(Deque<PlacementRecord> journal, ResourceKey<Level> dimension) {
+        for (PlacementRecord record : journal) {
+            if (record.dimension.equals(dimension)) {
+                return record;
+            }
+        }
+        return null;
     }
 
     static void remove(ServerPlayer player, PlacementRecord record) {
@@ -86,22 +98,7 @@ public final class UndoJournal {
         sendState(player);
     }
 
-    public static void clear(ServerPlayer player) {
-        if (JOURNALS.remove(player.getUUID()) != null) {
-            sendState(player);
-        }
-    }
-
-    public static void respawned(ServerPlayer player) {
-        Deque<PlacementRecord> journal = JOURNALS.get(player.getUUID());
-        PlacementRecord newest = journal == null ? null : journal.peekFirst();
-        if (newest != null && !newest.dimension.equals(player.level().dimension())) {
-            clear(player);
-        }
-    }
-
     public static void forget(UUID player) {
-        JOURNALS.remove(player);
         LAST_REQUEST.remove(player);
         AWAITING_PLACE_EVENT.remove(player);
     }
@@ -184,7 +181,7 @@ public final class UndoJournal {
         }
     }
 
-    static void sendState(ServerPlayer player) {
+    public static void sendState(ServerPlayer player) {
         sendState(player, false);
     }
 
@@ -194,8 +191,17 @@ public final class UndoJournal {
 
     private static void sendState(ServerPlayer player, boolean result) {
         Deque<PlacementRecord> journal = JOURNALS.get(player.getUUID());
-        PlacementRecord newest = journal == null ? null : journal.peekFirst();
+        ResourceKey<Level> dimension = player.level().dimension();
+        int placements = 0;
+        if (journal != null) {
+            for (PlacementRecord record : journal) {
+                if (record.dimension.equals(dimension)) {
+                    placements++;
+                }
+            }
+        }
+        PlacementRecord newest = journal == null ? null : newestIn(journal, dimension);
         int now = player.level().getServer().getTickCount();
-        TrackwrightNetwork.sendUndoState(player, journal == null ? 0 : journal.size(), newest == null ? 0 : ticksLeft(newest, now), result);
+        TrackwrightNetwork.sendUndoState(player, placements, newest == null ? 0 : ticksLeft(newest, now), result);
     }
 }

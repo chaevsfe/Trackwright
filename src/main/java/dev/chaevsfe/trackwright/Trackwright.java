@@ -53,6 +53,7 @@ public final class Trackwright {
         game.addListener(PlayerEvent.PlayerLoggedInEvent.class, event -> {
             if (event.getEntity() instanceof ServerPlayer player) {
                 TrackwrightNetwork.sendTo(player);
+                UndoJournal.sendState(player);
             }
         });
         game.addListener(EventPriority.LOWEST, true, BlockEvent.EntityPlaceEvent.class, UndoJournal::placeEventPosted);
@@ -63,12 +64,12 @@ public final class Trackwright {
         });
         game.addListener(PlayerEvent.PlayerChangedDimensionEvent.class, event -> {
             if (event.getEntity() instanceof ServerPlayer player) {
-                UndoJournal.clear(player);
+                UndoJournal.sendState(player);
             }
         });
         game.addListener(PlayerEvent.PlayerRespawnEvent.class, event -> {
             if (event.getEntity() instanceof ServerPlayer player) {
-                UndoJournal.respawned(player);
+                UndoJournal.sendState(player);
             }
         });
         game.addListener(RegisterCommandsEvent.class, event -> UndoCommand.register(event.getDispatcher()));
