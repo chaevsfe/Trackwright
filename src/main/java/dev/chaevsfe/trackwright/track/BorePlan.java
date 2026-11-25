@@ -7,6 +7,7 @@ import dev.chaevsfe.trackwright.markers.Markers;
 import dev.chaevsfe.trackwright.mining.BlockMiner;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -34,7 +35,8 @@ public record BorePlan(
     boolean creative,
     BlockMiner.@Nullable Problem problem,
     boolean guessed,
-    List<BlockPos> keptCells
+    List<BlockPos> keptCells,
+    int water
 ) {
     public BorePlan {
         cells = List.copyOf(cells);
@@ -45,7 +47,7 @@ public record BorePlan(
     }
 
     public BorePlan withProblem(BlockMiner.Problem found) {
-        return new BorePlan(cells, trackCells, bodyCells, bandCells, profile, wear, usesLeft, creative, found, guessed, keptCells);
+        return new BorePlan(cells, trackCells, bodyCells, bandCells, profile, wear, usesLeft, creative, found, guessed, keptCells, water);
     }
 
     public List<BlockPos> pathCells() {
@@ -184,7 +186,26 @@ public record BorePlan(
         if (problem == null) {
             problem = BlockMiner.checkSurroundings(level, all, rules);
         }
-        return new BorePlan(new ArrayList<>(all), track, bodyMined, band, profile, wear, left, creative, problem, guessed, kept);
+        return new BorePlan(new ArrayList<>(all), track, bodyMined, band, profile, wear, left, creative, problem, guessed, kept,
+            waterNext(level, all));
+    }
+
+    private static int waterNext(Level level, Set<BlockPos> mined) {
+        int touching = 0;
+        for (BlockPos cell : mined) {
+            if (level.isLoaded(cell) && level.getFluidState(cell).is(FluidTags.WATER)) {
+                touching++;
+                continue;
+            }
+            for (Direction direction : Direction.values()) {
+                BlockPos next = cell.relative(direction);
+                if (!mined.contains(next) && level.isLoaded(next) && level.getFluidState(next).is(FluidTags.WATER)) {
+                    touching++;
+                    break;
+                }
+            }
+        }
+        return touching;
     }
 
     private record Held(BlockMiner.@Nullable Problem problem, boolean guessed) {

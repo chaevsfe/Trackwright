@@ -79,6 +79,7 @@
   "trackwright.guide.bore_tunnel_would": "The drops would go to your inventory",
   "trackwright.guide.bore_problem": "%s at %s",
   "trackwright.guide.bore_optional": "Take the tool out of your off hand to lay it without mining",
+  "trackwright.guide.bore_water": "Water next to the tunnel will flow in",
   "trackwright.guide.gaps": "%s blocks in the way of the straight track",
   "trackwright.guide.gaps_one": "%s block in the way of the straight track",
   "trackwright.guide.convert": "Replaces the straight through blocks with ordinary track",
