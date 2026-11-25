@@ -141,6 +141,9 @@ public final class GuideLines {
             BorePlan bore = extension.trackwright$bore();
             if (bore != null) {
                 addBore(lines, bore, tool, !info.valid || bore.problem() != null);
+                if (bore.water() > 0) {
+                    lines.add(Component.translatable("trackwright.guide.bore_water").withStyle(ChatFormatting.YELLOW));
+                }
             }
             if (info.valid && extension.trackwright$converts()) {
                 lines.add(Component.translatable("trackwright.guide.convert").withStyle(ChatFormatting.AQUA));
