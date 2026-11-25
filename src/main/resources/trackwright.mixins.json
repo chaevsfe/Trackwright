@@ -12,6 +12,8 @@
     "ConfigValueMixin",
     "ContraptionColliderMixin",
     "ContraptionMixin",
+    "DeployerHandlerMixin",
+    "HarvesterMovementBehaviourMixin",
     "LivingEntityMixin",
     "NavigationMixin",
     "OldWorldDataMixin",
@@ -27,7 +29,8 @@
     "TrackBlockMixin",
     "TrackPaverMixin",
     "TrackPlacementMixin",
-    "TrackTargetingBlockItemMixin"
+    "TrackTargetingBlockItemMixin",
+    "TreeCutterTreeMixin"
   ],
   "injectors": {
     "defaultRequire": 1
