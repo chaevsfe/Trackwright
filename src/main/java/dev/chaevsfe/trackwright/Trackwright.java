@@ -5,6 +5,7 @@ import dev.chaevsfe.trackwright.config.ServerConfig;
 import dev.chaevsfe.trackwright.markers.Markers;
 import dev.chaevsfe.trackwright.network.TrackwrightNetwork;
 import dev.chaevsfe.trackwright.schedule.ActorSteps;
+import dev.chaevsfe.trackwright.schedule.ScheduleViews;
 import dev.chaevsfe.trackwright.track.BoreProfiles;
 import dev.chaevsfe.trackwright.track.ClearBed;
 import dev.chaevsfe.trackwright.track.PassengerResync;
@@ -42,6 +43,7 @@ public final class Trackwright implements ModInitializer {
             "com.zurrtum.create.content.trains.entity.Carriage",
             "com.zurrtum.create.content.trains.entity.CarriageContraptionEntity",
             "com.zurrtum.create.content.trains.entity.Navigation",
+            "com.zurrtum.create.content.trains.schedule.ScheduleItem",
             "com.zurrtum.create.content.trains.station.StationBlockEntity",
             "com.zurrtum.create.content.trains.track.TrackBlock",
             "com.zurrtum.create.content.trains.track.TrackBlockEntity",
@@ -67,6 +69,8 @@ public final class Trackwright implements ModInitializer {
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> BoreProfiles.forget(handler.player.getUUID()));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> BoreProfiles.clearAll());
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> TrainControls.clearAll());
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> ScheduleViews.forget(handler.player.getUUID()));
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> ScheduleViews.clearAll());
         ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, origin, destination) -> UndoJournal.sendState(player));
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> UndoCommand.register(dispatcher));
         ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resourceManager, success) -> {
