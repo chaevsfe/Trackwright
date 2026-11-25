@@ -13,6 +13,7 @@
     "ContraptionColliderMixin",
     "ContraptionMixin",
     "DeployerHandlerMixin",
+    "DeployerMovementBehaviourMixin",
     "HarvesterMovementBehaviourMixin",
     "LivingEntityMixin",
     "NavigationMixin",

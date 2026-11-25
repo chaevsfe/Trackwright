@@ -37,6 +37,7 @@ public final class Trackwright implements ModInitializer {
             "com.zurrtum.create.content.kinetics.base.BlockBreakingKineticBlockEntity",
             "com.zurrtum.create.content.kinetics.base.BlockBreakingMovementBehaviour",
             "com.zurrtum.create.content.kinetics.deployer.DeployerHandler",
+            "com.zurrtum.create.content.kinetics.deployer.DeployerMovementBehaviour",
             "com.zurrtum.create.content.kinetics.saw.TreeCutter$Tree",
             "com.zurrtum.create.content.trains.entity.Carriage",
             "com.zurrtum.create.content.trains.entity.CarriageContraptionEntity",
