@@ -6,9 +6,7 @@ import dev.chaevsfe.trackwright.config.BoreProfile;
 import dev.chaevsfe.trackwright.config.TrackwrightSettings;
 import it.unimi.dsi.fastutil.HashCommon;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -21,8 +19,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-public record ClearBedPlan(BlockPos track, BlockPos target, BorePlan bore, int water, long hash) {
+public record ClearBedPlan(BlockPos track, BlockPos target, BorePlan bore, long hash) {
     private static final long SEED = 0x9E3779B97F4A7C15L;
+
+    public int water() {
+        return bore.water();
+    }
 
     public int count() {
         return bore.cells().size();
@@ -77,7 +79,7 @@ public record ClearBedPlan(BlockPos track, BlockPos target, BorePlan bore, int w
         line.centre(other);
         BorePlan bore = BorePlan.of(level, tool, creative, new ArrayList<>(path), blocked, Set.of(), line.build(), profile, unloaded, unseen,
             settings, true);
-        return new ClearBedPlan(track.immutable(), connection.getKey().immutable(), bore, waterNext(level, bore.cells()), hash(bore.cells()));
+        return new ClearBedPlan(track.immutable(), connection.getKey().immutable(), bore, hash(bore.cells()));
     }
 
     public static long hash(List<BlockPos> cells) {
@@ -86,21 +88,6 @@ public record ClearBedPlan(BlockPos track, BlockPos target, BorePlan bore, int w
             hash += HashCommon.mix(cell.asLong());
         }
         return hash;
-    }
-
-    private static int waterNext(Level level, List<BlockPos> cells) {
-        Set<BlockPos> mined = new HashSet<>(cells);
-        int touching = 0;
-        for (BlockPos cell : cells) {
-            for (Direction direction : Direction.values()) {
-                BlockPos next = cell.relative(direction);
-                if (!mined.contains(next) && loaded(level, next) && level.getFluidState(next).is(FluidTags.WATER)) {
-                    touching++;
-                    break;
-                }
-            }
-        }
-        return touching;
     }
 
     public static @Nullable BezierConnection pick(TrackBlockEntity track, Vec3 look) {
