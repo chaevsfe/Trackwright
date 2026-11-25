@@ -59,10 +59,11 @@ public final class Trackwright implements ModInitializer {
         ServerTickEvents.END_SERVER_TICK.register(UndoJournal::tick);
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> UndoJournal.clearAll());
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> UndoJournal.forget(handler.player.getUUID()));
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> UndoJournal.sendState(handler.player));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> BoreProfiles.forget(handler.player.getUUID()));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> BoreProfiles.clearAll());
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> TrainControls.clearAll());
-        ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, origin, destination) -> UndoJournal.clear(player));
+        ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, origin, destination) -> UndoJournal.sendState(player));
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> UndoCommand.register(dispatcher));
         ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resourceManager, success) -> {
             ServerConfig.reload();
