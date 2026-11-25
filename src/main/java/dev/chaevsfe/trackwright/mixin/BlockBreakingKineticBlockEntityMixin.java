@@ -22,6 +22,6 @@ public abstract class BlockBreakingKineticBlockEntityMixin {
             return original;
         }
         Level level = ((BlockEntity) (Object) this).getLevel();
-        return level == null || !Markers.isProtected(level, breakingPos);
+        return level == null || !Markers.keeps(level, breakingPos);
     }
 }
