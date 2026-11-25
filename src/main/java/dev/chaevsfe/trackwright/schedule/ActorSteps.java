@@ -4,6 +4,7 @@ import com.zurrtum.create.AllDataComponents;
 import com.zurrtum.create.AllItems;
 import com.zurrtum.create.AllSchedules;
 import com.zurrtum.create.catnip.data.Pair;
+import com.zurrtum.create.content.trains.schedule.Schedule;
 import dev.chaevsfe.trackwright.Trackwright;
 import dev.chaevsfe.trackwright.network.TrackwrightNetwork;
 import net.minecraft.ChatFormatting;
@@ -29,6 +30,13 @@ public final class ActorSteps {
         if (!(AllSchedules.createScheduleInstruction(ID) instanceof ActorStepInstruction)) {
             throw new IllegalStateException("Trackwright could not add its schedule step " + ID + " to Create's schedule list");
         }
+    }
+
+    public static boolean acceptEdit(ServerPlayer player, Schedule edited) {
+        if (TrackwrightNetwork.hasTrackwright(player)) {
+            return true;
+        }
+        return ScheduleViews.restore(player, edited) || !refuseEdit(player);
     }
 
     public static boolean refuseEdit(ServerPlayer player) {

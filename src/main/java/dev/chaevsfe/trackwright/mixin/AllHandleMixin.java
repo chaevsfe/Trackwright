@@ -16,6 +16,7 @@ import dev.chaevsfe.trackwright.schedule.ActorSteps;
 import dev.chaevsfe.trackwright.track.ConnectionLength;
 import dev.chaevsfe.trackwright.track.TrackItems;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.PacketUtils;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.tags.TagKey;
@@ -62,7 +63,8 @@ public abstract class AllHandleMixin {
 
     @WrapMethod(method = "onScheduleEdit")
     private static void trackwright$keepActorSteps(ServerGamePacketListenerImpl listener, ScheduleEditPacket packet, Operation<Void> original) {
-        if (!ActorSteps.refuseEdit(listener.player)) {
+        PacketUtils.ensureRunningOnSameThread(packet, listener, listener.player.level());
+        if (ActorSteps.acceptEdit(listener.player, packet.schedule())) {
             original.call(listener, packet);
         }
     }
