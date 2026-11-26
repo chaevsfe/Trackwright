@@ -30,6 +30,7 @@ public final class Messages {
     public static final String BORE_PROTECTED_AT = "trackwright.bore_protected_at";
     public static final String LINE_PROTECTED_AT = "trackwright.line_protected_at";
     public static final String BORE_LAVA = "trackwright.bore_lava";
+    public static final String BORE_WATER = "trackwright.bore_water";
     public static final String BORE_FALLING = "trackwright.bore_falling";
     public static final String BORE_STOPPED = "trackwright.bore_stopped";
     public static final String BORE_SYMMETRY = "trackwright.bore_symmetry";
@@ -59,6 +60,7 @@ public final class Messages {
         Map.entry(KEY_PREFIX + BORE_PROTECTED_AT, "%s at %s is protected"),
         Map.entry(KEY_PREFIX + LINE_PROTECTED_AT, "Part of the line at %s is protected"),
         Map.entry(KEY_PREFIX + BORE_LAVA, "Mining this would let lava in"),
+        Map.entry(KEY_PREFIX + BORE_WATER, "Mining this would let water in"),
         Map.entry(KEY_PREFIX + BORE_FALLING, "Sand or gravel above the line would fall in"),
         Map.entry(KEY_PREFIX + BORE_STOPPED, "Mining stopped at a protected block, so no track was laid"),
         Map.entry(KEY_PREFIX + BORE_SYMMETRY, "Put the Wand of Symmetry out of your hotbar first"),

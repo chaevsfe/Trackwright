@@ -251,7 +251,7 @@ public final class ClearBedPreview {
         boolean refused = bore.problem() != null;
         GuideLines.addBore(found, bore, tool, refused);
         addKept(found, bore);
-        if (current.water() > 0) {
+        if (current.water() > 0 && (bore.problem() == null || bore.problem().refusal() != BlockMiner.Refusal.WATER)) {
             found.add(Component.translatable("trackwright.guide.clear_water").withStyle(ChatFormatting.YELLOW));
         }
         found.add(Component.translatable("trackwright.guide.clear_no_undo").withStyle(ChatFormatting.GRAY));

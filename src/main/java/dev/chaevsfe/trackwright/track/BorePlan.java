@@ -12,6 +12,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Fallable;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jspecify.annotations.Nullable;
 
@@ -38,6 +39,8 @@ public record BorePlan(
     List<BlockPos> keptCells,
     int water
 ) {
+    private static final int FALLING_TOTAL = 1024;
+
     public BorePlan {
         cells = List.copyOf(cells);
         trackCells = List.copyOf(trackCells);
@@ -74,7 +77,9 @@ public record BorePlan(
     public static BorePlan of(Level level, ItemStack tool, boolean creative, List<BlockPos> path, Set<BlockPos> blocked, Set<BlockPos> body,
                               BoreBand.Line line, BoreProfile profile, @Nullable BlockPos unloaded, boolean unseen,
                               TrackwrightSettings settings, boolean clearing) {
-        BlockMiner.Rules rules = new BlockMiner.Rules(settings.boreLavaCheck(), settings.boreMaxHardness());
+        BlockMiner.Rules rules = new BlockMiner.Rules(settings.boreLavaCheck(), settings.boreMaxHardness(), settings.boreWaterCheck());
+        Map<BlockPos, Integer> raised = settings.boreSlopeClearance() && line.curve() != null
+            ? SlopeClearance.extraRows(line.curve(), line.curveCells(), profile.up()) : Map.of();
         Set<BlockPos> onPath = new HashSet<>(path);
         onPath.addAll(line.cells());
         Set<BlockPos> all = new LinkedHashSet<>();
@@ -114,8 +119,9 @@ public record BorePlan(
             List<BlockPos> columns = new ArrayList<>();
             columns.add(seed);
             columns.addAll(entry.getValue());
+            int up = profile.up() + raised.getOrDefault(seed, 0);
             for (BlockPos column : columns) {
-                for (int h = column.equals(seed) ? 1 : 0; h <= profile.up(); h++) {
+                for (int h = column.equals(seed) ? 1 : 0; h <= up; h++) {
                     BlockPos pos = column.above(h);
                     if (onPath.contains(pos) || all.contains(pos)) {
                         continue;
@@ -145,6 +151,7 @@ public record BorePlan(
                 (body.contains(cell) ? bodyMined : track).add(cell);
             }
         }
+        fallingColumns(level, all, band, settings.boreFallingColumn());
         List<BlockPos> kept = new ArrayList<>();
         if (clearing) {
             Set<BlockPos> skipped = new HashSet<>();
@@ -188,6 +195,31 @@ public record BorePlan(
         }
         return new BorePlan(new ArrayList<>(all), track, bodyMined, band, profile, wear, left, creative, problem, guessed, kept,
             waterNext(level, all));
+    }
+
+    private static void fallingColumns(Level level, Set<BlockPos> all, List<BlockPos> band, int cap) {
+        if (cap <= 0) {
+            return;
+        }
+        int added = 0;
+        for (BlockPos cell : List.copyOf(all)) {
+            BlockPos pos = cell.above();
+            if (all.contains(pos)) {
+                continue;
+            }
+            List<BlockPos> column = new ArrayList<>();
+            while (column.size() <= cap && level.isLoaded(pos) && !all.contains(pos) && level.getBlockState(pos).getBlock() instanceof Fallable) {
+                column.add(pos);
+                pos = pos.above();
+            }
+            if (column.isEmpty() || column.size() > cap || added + column.size() > FALLING_TOTAL || !level.isLoaded(pos)
+                || !level.getFluidState(pos).isEmpty() || level.canSeeSky(pos)) {
+                continue;
+            }
+            all.addAll(column);
+            band.addAll(column);
+            added += column.size();
+        }
     }
 
     private static int waterNext(Level level, Set<BlockPos> mined) {

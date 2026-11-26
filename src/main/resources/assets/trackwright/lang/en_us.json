@@ -12,6 +12,7 @@
   "create.track.trackwright.bore_protected_at": "%s at %s is protected",
   "create.track.trackwright.line_protected_at": "Part of the line at %s is protected",
   "create.track.trackwright.bore_lava": "Mining this would let lava in",
+  "create.track.trackwright.bore_water": "Mining this would let water in",
   "create.track.trackwright.bore_falling": "Sand or gravel above the line would fall in",
   "create.track.trackwright.bore_stopped": "Mining stopped at a protected block, so no track was laid",
   "create.track.trackwright.convert_points": "Remove the stations, signals and observers on this straight first",
