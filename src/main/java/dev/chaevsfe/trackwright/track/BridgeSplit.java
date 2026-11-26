@@ -65,16 +65,17 @@ public final class BridgeSplit {
         }
     }
 
-    private record Pending(Level level, BlockPos pos, Player player, long time, Thread thread, Plan plan) {
+    private record Pending(Level level, BlockPos pos, Player player, long time, Thread thread, BlockState state, Plan plan) {
     }
 
     private record Resend(ServerLevel level, BlockPos pos) {
     }
 
+    public static void forget() {
+        pending = null;
+    }
+
     public static Decision decide(Level level, BlockState state, BlockPlaceContext context, StraightConnections.Line line) {
-        if (!level.isClientSide()) {
-            pending = null;
-        }
         TrackwrightSettings settings = Sides.forLevel(level);
         Player player = context.getPlayer();
         ItemStack held = context.getItemInHand();
@@ -114,10 +115,11 @@ public final class BridgeSplit {
                 return refuse(cost);
             }
         }
+        BlockState decided = state.setValue(TrackBlock.HAS_BE, plan.keepsEntity());
         if (!level.isClientSide()) {
-            pending = new Pending(level, pos, player, level.getGameTime(), Thread.currentThread(), plan);
+            pending = new Pending(level, pos, player, level.getGameTime(), Thread.currentThread(), decided, plan);
         }
-        return new Decision(state.setValue(TrackBlock.HAS_BE, plan.keepsEntity()), null);
+        return new Decision(decided, null);
     }
 
     public static void placed(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
@@ -130,7 +132,7 @@ public final class BridgeSplit {
         }
         pending = null;
         if (current.level() != level || !current.pos().equals(pos) || current.player() != placer || current.time() != level.getGameTime()
-            || !(state.getBlock() instanceof TrackBlock)) {
+            || state != current.state()) {
             return;
         }
         split(level, pos, current.plan(), current.player(), stack);
