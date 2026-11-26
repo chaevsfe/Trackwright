@@ -18,17 +18,17 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.util.BlockSnapshot;
-import net.neoforged.neoforge.event.level.BlockEvent;
 import org.jspecify.annotations.Nullable;
 
 import java.lang.reflect.Method;
@@ -115,30 +115,24 @@ public final class BridgeSplit {
         return new Decision(state.setValue(TrackBlock.HAS_BE, plan.keepsEntity()), null);
     }
 
-    public static void placeEventPosted(BlockEvent.EntityPlaceEvent event) {
+    public static void used(UseOnContext context, InteractionResult result) {
+        Level level = context.getLevel();
+        if (level.isClientSide()) {
+            return;
+        }
         Pending current = pending;
-        if (current == null || current.thread() != Thread.currentThread() || BridgePermission.planned(event) || !covers(event, current.pos())) {
+        if (current == null || current.thread() != Thread.currentThread()) {
             return;
         }
         pending = null;
-        Level level = current.level();
-        if (event.isCanceled() || event.getLevel() != level || event.getEntity() != current.player() || current.time() != level.getGameTime()
-            || !(level.getBlockState(current.pos()).getBlock() instanceof TrackBlock)) {
+        if (!result.consumesAction() || current.level() != level || context.getPlayer() != current.player() || current.time() != level.getGameTime()) {
+            return;
+        }
+        BlockState state = level.getBlockState(current.pos());
+        if (!(state.getBlock() instanceof TrackBlock) || state.getValue(TrackBlock.HAS_BE) != current.plan().keepsEntity()) {
             return;
         }
         split(level, current.pos(), current.plan(), current.player(), current.held());
-    }
-
-    private static boolean covers(BlockEvent.EntityPlaceEvent event, BlockPos pos) {
-        if (!(event instanceof BlockEvent.EntityMultiPlaceEvent multi)) {
-            return event.getPos().equals(pos);
-        }
-        for (BlockSnapshot snapshot : multi.getReplacedBlockSnapshots()) {
-            if (snapshot.getPos().equals(pos)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private static void split(Level level, BlockPos pos, Plan plan, Player player, ItemStack stack) {

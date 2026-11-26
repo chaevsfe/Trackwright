@@ -16,6 +16,7 @@
     "DeployerFakePlayerAccessor",
     "DeployerMovementBehaviourMixin",
     "HarvesterMovementBehaviourMixin",
+    "ItemStackMixin",
     "LivingEntityMixin",
     "NavigationMixin",
     "PlacementInfoMixin",

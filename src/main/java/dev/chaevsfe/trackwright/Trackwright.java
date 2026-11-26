@@ -63,7 +63,6 @@ public final class Trackwright {
             }
         });
         game.addListener(EventPriority.LOWEST, true, BlockEvent.EntityPlaceEvent.class, UndoJournal::placeEventPosted);
-        game.addListener(EventPriority.LOWEST, true, BlockEvent.EntityPlaceEvent.class, BridgeSplit::placeEventPosted);
         game.addListener(PlayerEvent.PlayerLoggedOutEvent.class, event -> {
             UndoJournal.forget(event.getEntity().getUUID());
             BoreProfiles.forget(event.getEntity().getUUID());
@@ -117,7 +116,8 @@ public final class Trackwright {
             "com.simibubi.create.content.trains.track.TrackTargetingBlockItem",
             "com.simibubi.create.foundation.networking.BlockEntityConfigurationPacket",
             "net.minecraft.server.network.ServerGamePacketListenerImpl",
-            "net.minecraft.world.entity.LivingEntity"
+            "net.minecraft.world.entity.LivingEntity",
+            "net.minecraft.world.item.ItemStack"
         );
         ActorSteps.register();
     }
