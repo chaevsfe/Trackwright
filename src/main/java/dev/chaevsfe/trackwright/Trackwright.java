@@ -8,6 +8,7 @@ import dev.chaevsfe.trackwright.network.TrackwrightNetwork;
 import dev.chaevsfe.trackwright.schedule.ActorSteps;
 import dev.chaevsfe.trackwright.schedule.ScheduleViews;
 import dev.chaevsfe.trackwright.track.BoreProfiles;
+import dev.chaevsfe.trackwright.track.BridgeSplit;
 import dev.chaevsfe.trackwright.track.ClearBed;
 import dev.chaevsfe.trackwright.track.PassengerResync;
 import dev.chaevsfe.trackwright.undo.UndoCommand;
@@ -60,6 +61,7 @@ public final class Trackwright {
             }
         });
         game.addListener(EventPriority.LOWEST, true, BlockEvent.EntityPlaceEvent.class, UndoJournal::placeEventPosted);
+        game.addListener(EventPriority.LOWEST, true, BlockEvent.EntityPlaceEvent.class, BridgeSplit::placeEventPosted);
         game.addListener(PlayerEvent.PlayerLoggedOutEvent.class, event -> {
             UndoJournal.forget(event.getEntity().getUUID());
             BoreProfiles.forget(event.getEntity().getUUID());

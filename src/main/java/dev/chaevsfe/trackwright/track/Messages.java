@@ -141,6 +141,10 @@ public final class Messages {
         if (at == null) {
             return null;
         }
+        return lineProtectedAt(at);
+    }
+
+    public static MutableComponent lineProtectedAt(BlockPos at) {
         String named = KEY_PREFIX + LINE_PROTECTED_AT;
         return Component.translatableWithFallback(named, FALLBACKS.get(named), at.getX() + ", " + at.getY() + ", " + at.getZ());
     }
