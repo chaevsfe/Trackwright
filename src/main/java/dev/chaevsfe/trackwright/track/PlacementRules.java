@@ -406,12 +406,18 @@ public final class PlacementRules {
             return state;
         }
         BlockPos pos = context.getClickedPos();
-        StraightConnections.Line line = StraightConnections.line(pos, axes.getFirst());
+        Vec3 axis = axes.getFirst();
+        BlockState flat = axis.y == 0 ? state : state.setValue(TrackBlock.SHAPE, axis.x != 0 ? TrackShape.XO : TrackShape.ZO);
+        StraightConnections.Line line = StraightConnections.line(pos, new Vec3(axis.x, 0, axis.z));
         if (line == null || !StraightConnections.overlapsStraight(level, line, 0, 0, null, null)) {
             return state;
         }
-        if (context.getPlayer() instanceof ServerPlayer player) {
-            player.sendOverlayMessage(Messages.overlay(Messages.OVERLAPS_STRAIGHT));
+        BridgeSplit.Decision decision = BridgeSplit.decide(level, flat, context, line);
+        if (decision.state() != null) {
+            return decision.state();
+        }
+        if (context.getPlayer() instanceof ServerPlayer player && decision.refusal() != null) {
+            player.sendOverlayMessage(decision.refusal());
         }
         return null;
     }
