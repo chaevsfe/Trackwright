@@ -36,6 +36,9 @@ public final class ServerConfig {
     public static final String CONTRAPTION_CONTROLS_HOTKEYS = "contraptionControlsHotkeys";
     public static final String UNBREAKABLE_MARKERS = "unbreakableMarkers";
     public static final String CLEAR_TRACK_BED = "clearTrackBed";
+    public static final String BORE_SLOPE_CLEARANCE = "boreSlopeClearance";
+    public static final String BORE_FALLING_COLUMN = "boreFallingColumn";
+    public static final String BORE_WATER_CHECK = "boreWaterCheck";
     private static final int CREATE_DEFAULT_LENGTH = 32;
 
     private static volatile TrackwrightSettings current;
@@ -62,12 +65,12 @@ public final class ServerConfig {
         synchronized (ServerConfig.class) {
             current = settings;
         }
-        Trackwright.LOGGER.info("Trackwright server settings: straightThroughBlocks={}, extendConnectionLength={}, protectTrainPassengers={}, boreThroughBlocks={}, boreWidthMax={}, boreHeadroomMax={}, boreProfileDefault={}, boreLavaCheck={}, boreMaxHardness={}, refuseBlockedTrackEnds={}, protectTrackEquipment={}, rollersSkipAirPaving={}, rollersClearPowderSnow={}, rollersIgnoreFluids={}, contraptionControlsSchedule={}, trainDrillsFullFace={}, rollersNeedGround={}, rollerReshape={}, contraptionControlsHotkeys={}, unbreakableMarkers={}, clearTrackBed={}",
+        Trackwright.LOGGER.info("Trackwright server settings: straightThroughBlocks={}, extendConnectionLength={}, protectTrainPassengers={}, boreThroughBlocks={}, boreWidthMax={}, boreHeadroomMax={}, boreProfileDefault={}, boreLavaCheck={}, boreMaxHardness={}, refuseBlockedTrackEnds={}, protectTrackEquipment={}, rollersSkipAirPaving={}, rollersClearPowderSnow={}, rollersIgnoreFluids={}, contraptionControlsSchedule={}, trainDrillsFullFace={}, rollersNeedGround={}, rollerReshape={}, contraptionControlsHotkeys={}, unbreakableMarkers={}, clearTrackBed={}, boreSlopeClearance={}, boreFallingColumn={}, boreWaterCheck={}",
             settings.straightThroughBlocks(), settings.extendConnectionLength(), settings.protectTrainPassengers(), settings.boreThroughBlocks(),
             settings.boreWidthMax(), settings.boreHeadroomMax(), settings.boreProfileDefault(), settings.boreLavaCheck(), settings.boreMaxHardness(), settings.refuseBlockedTrackEnds(), settings.protectTrackEquipment(),
             settings.rollersSkipAirPaving(), settings.rollersClearPowderSnow(), settings.rollersIgnoreFluids(), settings.contraptionControlsSchedule(),
             settings.trainDrillsFullFace(), settings.rollersNeedGround(), settings.rollerReshape(), settings.contraptionControlsHotkeys(),
-            settings.unbreakableMarkers(), settings.clearTrackBed());
+            settings.unbreakableMarkers(), settings.clearTrackBed(), settings.boreSlopeClearance(), settings.boreFallingColumn(), settings.boreWaterCheck());
         int createLength = createLength();
         if (settings.extendConnectionLength()) {
             Trackwright.LOGGER.info("Trackwright {}=true: track connections reach {} blocks; Create's maxTrackPlacementLength ({}) applies only with {} false in config/{}",
@@ -124,6 +127,9 @@ public final class ServerConfig {
         Boolean hotkeys = JsonConfigFile.readBoolean(json, CONTRAPTION_CONTROLS_HOTKEYS);
         String markersText = JsonConfigFile.readString(json, UNBREAKABLE_MARKERS);
         String clearText = JsonConfigFile.readString(json, CLEAR_TRACK_BED);
+        Boolean slopeClearance = JsonConfigFile.readBoolean(json, BORE_SLOPE_CLEARANCE);
+        Integer fallingColumn = JsonConfigFile.readInt(json, BORE_FALLING_COLUMN);
+        Boolean waterCheck = JsonConfigFile.readBoolean(json, BORE_WATER_CHECK);
         if (straight == null) {
             straight = defaults.straightThroughBlocks();
             complete = false;
@@ -271,8 +277,23 @@ public final class ServerConfig {
                 clear = BoreMode.OFF;
             }
         }
+        if (slopeClearance == null) {
+            slopeClearance = defaults.boreSlopeClearance();
+            complete = false;
+        }
+        if (fallingColumn == null) {
+            fallingColumn = defaults.boreFallingColumn();
+            complete = false;
+        } else if (fallingColumn != TrackwrightSettings.clampFallingColumn(fallingColumn)) {
+            Trackwright.LOGGER.warn("{} {} is outside 0..{}, using {}", BORE_FALLING_COLUMN, fallingColumn, TrackwrightSettings.MAX_FALLING_COLUMN,
+                TrackwrightSettings.clampFallingColumn(fallingColumn));
+        }
+        if (waterCheck == null) {
+            waterCheck = defaults.boreWaterCheck();
+            complete = false;
+        }
         TrackwrightSettings settings = new TrackwrightSettings(straight, extend, TrackwrightSettings.reachFloor(extend), protect, bore, widthMax, headroomMax, profile, lava, hardness, refuseEnds,
-            equipment, airPaving, powderSnow, fluids, controls, drillFace, needGround, reshape, hotkeys, markers, clear);
+            equipment, airPaving, powderSnow, fluids, controls, drillFace, needGround, reshape, hotkeys, markers, clear, slopeClearance, fallingColumn, waterCheck);
         if (contents.writable() && !complete) {
             JsonObject known = new JsonObject();
             known.addProperty(STRAIGHT_THROUGH_BLOCKS, settings.straightThroughBlocks());
@@ -300,6 +321,9 @@ public final class ServerConfig {
             known.addProperty(CONTRAPTION_CONTROLS_HOTKEYS, settings.contraptionControlsHotkeys());
             known.addProperty(UNBREAKABLE_MARKERS, markersText != null ? markersText : settings.unbreakableMarkers().id());
             known.addProperty(CLEAR_TRACK_BED, clearText != null ? clearText : settings.clearTrackBed().id());
+            known.addProperty(BORE_SLOPE_CLEARANCE, settings.boreSlopeClearance());
+            known.addProperty(BORE_FALLING_COLUMN, fallingColumn);
+            known.addProperty(BORE_WATER_CHECK, settings.boreWaterCheck());
             JsonObject existing = json;
             if (migrated || legacyKey) {
                 existing = json.deepCopy();

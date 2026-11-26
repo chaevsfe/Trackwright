@@ -61,6 +61,7 @@ public final class BlockMiner {
         TOOL_WORN(Messages.BORE_TOOL_WORN),
         PROTECTED(Messages.BORE_PROTECTED),
         LAVA(Messages.BORE_LAVA),
+        WATER(Messages.BORE_WATER),
         FALLING(Messages.BORE_FALLING),
         SYMMETRY(Messages.BORE_SYMMETRY);
 
@@ -78,7 +79,7 @@ public final class BlockMiner {
     public record Problem(Refusal refusal, BlockPos pos, BlockState state) {
     }
 
-    public record Rules(boolean lavaCheck, double maxHardness) {
+    public record Rules(boolean lavaCheck, double maxHardness, boolean waterCheck) {
     }
 
     public record Outcome(int mined, @Nullable BlockPos stoppedAt, List<ItemStack> collected) {
@@ -164,8 +165,11 @@ public final class BlockMiner {
                     }
                 }
             }
-            if (!rules.lavaCheck()) {
+            if (!rules.lavaCheck() && !rules.waterCheck()) {
                 continue;
+            }
+            if (rules.waterCheck() && level.isLoaded(pos) && level.getFluidState(pos).is(FluidTags.WATER)) {
+                return new Problem(Refusal.WATER, pos.immutable(), level.getBlockState(pos));
             }
             for (Direction direction : Direction.values()) {
                 BlockPos next = pos.relative(direction);
@@ -178,8 +182,11 @@ public final class BlockMiner {
                     }
                     continue;
                 }
-                if (level.getFluidState(next).is(FluidTags.LAVA)) {
+                if (rules.lavaCheck() && level.getFluidState(next).is(FluidTags.LAVA)) {
                     return new Problem(Refusal.LAVA, next.immutable(), level.getBlockState(next));
+                }
+                if (rules.waterCheck() && level.getFluidState(next).is(FluidTags.WATER)) {
+                    return new Problem(Refusal.WATER, next.immutable(), level.getBlockState(next));
                 }
             }
         }
