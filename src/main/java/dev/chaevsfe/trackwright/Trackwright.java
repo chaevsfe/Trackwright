@@ -90,6 +90,7 @@ public final class Trackwright {
             "com.simibubi.create.content.kinetics.base.BlockBreakingKineticBlockEntity",
             "com.simibubi.create.content.kinetics.base.BlockBreakingMovementBehaviour",
             "com.simibubi.create.content.kinetics.deployer.DeployerFakePlayer",
+            "com.simibubi.create.content.kinetics.deployer.DeployerMovementBehaviour",
             "com.simibubi.create.content.kinetics.saw.TreeCutter$Tree",
             "com.simibubi.create.content.trains.entity.Carriage",
             "com.simibubi.create.content.trains.entity.CarriageContraptionEntity",

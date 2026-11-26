@@ -1,6 +1,7 @@
 package dev.chaevsfe.trackwright.actors;
 
 import com.simibubi.create.content.kinetics.deployer.DeployerFakePlayer;
+import dev.chaevsfe.trackwright.config.ServerConfig;
 import dev.chaevsfe.trackwright.markers.Markers;
 import dev.chaevsfe.trackwright.mixin.DeployerFakePlayerAccessor;
 import net.minecraft.core.BlockPos;
@@ -12,6 +13,8 @@ import net.neoforged.neoforge.event.level.BlockEvent;
 import org.apache.commons.lang3.tuple.Pair;
 
 public final class DeployerPunches {
+    private static boolean onTrain;
+
     private DeployerPunches() {
     }
 
@@ -20,8 +23,21 @@ public final class DeployerPunches {
         game.addListener(EventPriority.HIGHEST, false, BlockEvent.BreakEvent.class, DeployerPunches::onBreak);
     }
 
+    public static void run(boolean train, Runnable action) {
+        boolean before = onTrain;
+        onTrain = train;
+        try {
+            action.run();
+        } finally {
+            onTrain = before;
+        }
+    }
+
     public static boolean spares(ServerLevel level, BlockPos pos) {
-        return Markers.keeps(level, pos);
+        if (Markers.keeps(level, pos)) {
+            return true;
+        }
+        return onTrain && ServerConfig.get().protectTrackEquipment() && TrainActors.isTrackEquipment(level, pos, level.getBlockState(pos));
     }
 
     public static void forgetProgress(ServerLevel level, DeployerFakePlayer deployer) {
