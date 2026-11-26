@@ -179,14 +179,23 @@ public final class Markers {
         }
         if (block instanceof VineBlock) {
             List<BlockPos> out = new ArrayList<>();
+            BlockPos above = pos.above();
+            BlockState aboveState = level.getBlockState(above);
             VineBlock.PROPERTY_BY_DIRECTION.forEach((direction, face) -> {
-                if (state.getValue(face)) {
-                    out.add(pos.relative(direction));
+                if (!state.getValue(face)) {
+                    return;
+                }
+                BlockPos side = pos.relative(direction);
+                if (direction == Direction.UP) {
+                    if (VineBlock.isAcceptableNeighbour(level, side, Direction.DOWN)) {
+                        out.add(side);
+                    }
+                } else if (VineBlock.isAcceptableNeighbour(level, side, direction)) {
+                    out.add(side);
+                } else if (aboveState.getBlock() == block && aboveState.getValue(face)) {
+                    out.add(above);
                 }
             });
-            if (level.getBlockState(pos.above()).getBlock() instanceof VineBlock) {
-                out.add(pos.above());
-            }
             return out;
         }
         if (block instanceof MangrovePropaguleBlock) {
