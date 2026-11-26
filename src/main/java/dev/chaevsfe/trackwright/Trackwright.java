@@ -6,6 +6,7 @@ import dev.chaevsfe.trackwright.config.ServerConfig;
 import dev.chaevsfe.trackwright.markers.Markers;
 import dev.chaevsfe.trackwright.network.TrackwrightNetwork;
 import dev.chaevsfe.trackwright.schedule.ActorSteps;
+import dev.chaevsfe.trackwright.schedule.ScheduleViews;
 import dev.chaevsfe.trackwright.track.BoreProfiles;
 import dev.chaevsfe.trackwright.track.ClearBed;
 import dev.chaevsfe.trackwright.track.PassengerResync;
@@ -46,6 +47,7 @@ public final class Trackwright {
             UndoJournal.clearAll();
             BoreProfiles.clearAll();
             TrainControls.clearAll();
+            ScheduleViews.clearAll();
         });
         game.addListener(ServerTickEvent.Post.class, event -> {
             PassengerResync.tick(event.getServer());
@@ -62,6 +64,7 @@ public final class Trackwright {
             UndoJournal.forget(event.getEntity().getUUID());
             BoreProfiles.forget(event.getEntity().getUUID());
             TrainControls.forget(event.getEntity().getUUID());
+            ScheduleViews.forget(event.getEntity().getUUID());
         });
         game.addListener(PlayerEvent.PlayerChangedDimensionEvent.class, event -> {
             if (event.getEntity() instanceof ServerPlayer player) {
@@ -97,6 +100,7 @@ public final class Trackwright {
             "com.simibubi.create.content.trains.entity.Navigation",
             "com.simibubi.create.content.trains.graph.TrackGraph",
             "com.simibubi.create.content.trains.schedule.ScheduleEditPacket",
+            "com.simibubi.create.content.trains.schedule.ScheduleItem",
             "com.simibubi.create.content.trains.station.StationBlockEntity",
             "com.simibubi.create.content.trains.track.CurvedTrackDestroyPacket",
             "com.simibubi.create.content.trains.track.CurvedTrackSelectionPacket",

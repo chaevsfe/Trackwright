@@ -22,6 +22,7 @@
     "RollerBlockEntityMixin",
     "RollerMovementBehaviourMixin",
     "ScheduleEditPacketMixin",
+    "ScheduleItemMixin",
     "SeatMovementBehaviourMixin",
     "ServerGamePacketListenerImplMixin",
     "StationBlockEntityMixin",

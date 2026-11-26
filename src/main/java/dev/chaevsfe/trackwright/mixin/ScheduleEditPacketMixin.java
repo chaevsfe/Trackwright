@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.Mixin;
 public abstract class ScheduleEditPacketMixin {
     @WrapMethod(method = "handle")
     private void trackwright$keepActorSteps(ServerPlayer sender, Operation<Void> original) {
-        if (!ActorSteps.refuseEdit(sender)) {
+        if (ActorSteps.acceptEdit(sender, ((ScheduleEditPacket) (Object) this).schedule())) {
             original.call(sender);
         }
     }

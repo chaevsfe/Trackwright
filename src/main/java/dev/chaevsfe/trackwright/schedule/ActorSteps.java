@@ -52,6 +52,13 @@ public final class ActorSteps {
         return settings != null && settings.contraptionControlsSchedule();
     }
 
+    public static boolean acceptEdit(ServerPlayer player, Schedule edited) {
+        if (TrackwrightNetwork.hasTrackwright(player)) {
+            return true;
+        }
+        return ScheduleViews.restore(player, edited) || !refuseEdit(player);
+    }
+
     public static boolean refuseEdit(ServerPlayer player) {
         if (TrackwrightNetwork.hasTrackwright(player)) {
             return false;

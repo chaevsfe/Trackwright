@@ -15,6 +15,10 @@ public final class TagReads {
         return tag.contains(key, Tag.TAG_ANY_NUMERIC) ? tag.getInt(key) : fallback;
     }
 
+    public static long longOr(CompoundTag tag, String key, long fallback) {
+        return tag.contains(key, Tag.TAG_ANY_NUMERIC) ? tag.getLong(key) : fallback;
+    }
+
     public static double doubleOr(CompoundTag tag, String key, double fallback) {
         return tag.contains(key, Tag.TAG_ANY_NUMERIC) ? tag.getDouble(key) : fallback;
     }
