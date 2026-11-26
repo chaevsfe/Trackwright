@@ -1,5 +1,6 @@
 package dev.chaevsfe.trackwright.schedule;
 
+import com.google.common.collect.MapMaker;
 import com.zurrtum.create.AllDataComponents;
 import com.zurrtum.create.AllSchedules;
 import com.zurrtum.create.content.kinetics.deployer.DeployerPlayer;
@@ -15,11 +16,10 @@ import net.minecraft.world.item.ItemStack;
 
 import java.security.SecureRandom;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 public final class ScheduleViews {
     public static final String KEY = "Trackwright";
@@ -32,8 +32,8 @@ public final class ScheduleViews {
     private static final String DATA = "Data";
     private static final String LABEL = "Switch Train Actors: ";
     private static final String ALL = "All actors";
-    private static final Map<UUID, Long> TOKENS = new ConcurrentHashMap<>();
-    private static final Set<UUID> OPEN = ConcurrentHashMap.newKeySet();
+    private static final Map<ServerPlayer, Long> TOKENS = new MapMaker().weakKeys().makeMap();
+    private static final Set<ServerPlayer> OPEN = Collections.newSetFromMap(new MapMaker().weakKeys().makeMap());
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private ScheduleViews() {
@@ -43,23 +43,21 @@ public final class ScheduleViews {
         if (player instanceof DeployerPlayer) {
             return held;
         }
-        UUID id = player.getUUID();
         CompoundTag schedule = held.get(AllDataComponents.TRAIN_SCHEDULE);
         if (TrackwrightNetwork.hasTrackwright(player) || schedule == null || !ActorSteps.contains(schedule)) {
-            OPEN.remove(id);
+            OPEN.remove(player);
             return held;
         }
-        long token = TOKENS.computeIfAbsent(id, key -> RANDOM.nextLong());
-        OPEN.add(id);
+        long token = TOKENS.computeIfAbsent(player, key -> RANDOM.nextLong());
+        OPEN.add(player);
         ItemStack copy = held.copy();
         copy.set(AllDataComponents.TRAIN_SCHEDULE, standIns(schedule, token));
         return copy;
     }
 
     public static boolean restore(ServerPlayer player, Schedule edited) {
-        UUID id = player.getUUID();
-        Long token = TOKENS.get(id);
-        if (!OPEN.remove(id) || token == null) {
+        Long token = TOKENS.get(player);
+        if (!OPEN.remove(player) || token == null) {
             return false;
         }
         List<ScheduleEntry> entries = new ArrayList<>(edited.entries.size());
@@ -77,7 +75,7 @@ public final class ScheduleViews {
         return true;
     }
 
-    public static void forget(UUID player) {
+    public static void forget(ServerPlayer player) {
         OPEN.remove(player);
         TOKENS.remove(player);
     }

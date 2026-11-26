@@ -69,7 +69,7 @@ public final class Trackwright implements ModInitializer {
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> BoreProfiles.forget(handler.player.getUUID()));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> BoreProfiles.clearAll());
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> TrainControls.clearAll());
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> ScheduleViews.forget(handler.player.getUUID()));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> ScheduleViews.forget(handler.player));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> ScheduleViews.clearAll());
         ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, origin, destination) -> UndoJournal.sendState(player));
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> UndoCommand.register(dispatcher));
