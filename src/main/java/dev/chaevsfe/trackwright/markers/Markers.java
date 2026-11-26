@@ -12,6 +12,7 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -25,6 +26,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Fallable;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.bus.api.EventPriority;
@@ -103,10 +105,42 @@ public final class Markers {
     }
 
     public static boolean isProtected(Level level, BlockPos pos) {
-        TrackwrightSettings settings = Sides.forLevel(level);
-        if (settings == null || !settings.unbreakableMarkers().enabled()) {
+        return enabled(level) && markedFor(level, pos);
+    }
+
+    public static boolean keeps(Level level, BlockPos pos) {
+        if (!enabled(level)) {
             return false;
         }
+        if (markedFor(level, pos)) {
+            return true;
+        }
+        BlockPos.MutableBlockPos cursor = pos.mutable();
+        int top = level.getMaxBuildHeight() - 1;
+        while (cursor.getY() < top) {
+            cursor.move(Direction.UP);
+            if (!(level.getBlockState(cursor).getBlock() instanceof Fallable)) {
+                return false;
+            }
+            if (markedFor(level, cursor)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static void removeKept(Level level, List<BlockPos> cells) {
+        if (!cells.isEmpty() && enabled(level)) {
+            cells.removeIf(pos -> keeps(level, pos));
+        }
+    }
+
+    private static boolean enabled(Level level) {
+        TrackwrightSettings settings = Sides.forLevel(level);
+        return settings != null && settings.unbreakableMarkers().enabled();
+    }
+
+    private static boolean markedFor(Level level, BlockPos pos) {
         if (level.isClientSide()) {
             BiPredicate<Level, BlockPos> source = clientSource;
             return source != null && source.test(level, pos);

@@ -42,7 +42,7 @@ public final class TrainActors {
     }
 
     public static boolean canBreak(BlockBreakingMovementBehaviour behaviour, MovementContext context, Level level, BlockPos pos, BlockState state, boolean original) {
-        if (Markers.isProtected(level, pos)) {
+        if (Markers.keeps(level, pos)) {
             return false;
         }
         if (!onTrain(context)) {

@@ -26,6 +26,6 @@ public abstract class ContraptionColliderMixin {
         BlockState state,
         Operation<Boolean> original
     ) {
-        return original.call(behaviour, level, pos, state) && !Markers.isProtected(level, pos);
+        return original.call(behaviour, level, pos, state) && !Markers.keeps(level, pos);
     }
 }

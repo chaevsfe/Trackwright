@@ -1,5 +1,6 @@
 package dev.chaevsfe.trackwright;
 
+import dev.chaevsfe.trackwright.actors.DeployerPunches;
 import dev.chaevsfe.trackwright.actors.TrainControls;
 import dev.chaevsfe.trackwright.config.ServerConfig;
 import dev.chaevsfe.trackwright.markers.Markers;
@@ -75,17 +76,21 @@ public final class Trackwright {
         game.addListener(RegisterCommandsEvent.class, event -> UndoCommand.register(event.getDispatcher()));
         game.addListener(AddReloadListenerEvent.class, event -> reloadSettings());
         ClearBed.register(game);
+        DeployerPunches.register(game);
     }
 
     private static void setUp() {
         loadHookedClasses(
             "com.simibubi.create.content.contraptions.Contraption",
             "com.simibubi.create.content.contraptions.ContraptionCollider",
+            "com.simibubi.create.content.contraptions.actors.harvester.HarvesterMovementBehaviour",
             "com.simibubi.create.content.contraptions.actors.roller.RollerBlockEntity",
             "com.simibubi.create.content.contraptions.actors.roller.RollerMovementBehaviour",
             "com.simibubi.create.content.contraptions.actors.seat.SeatMovementBehaviour",
             "com.simibubi.create.content.kinetics.base.BlockBreakingKineticBlockEntity",
             "com.simibubi.create.content.kinetics.base.BlockBreakingMovementBehaviour",
+            "com.simibubi.create.content.kinetics.deployer.DeployerFakePlayer",
+            "com.simibubi.create.content.kinetics.saw.TreeCutter$Tree",
             "com.simibubi.create.content.trains.entity.Carriage",
             "com.simibubi.create.content.trains.entity.CarriageContraptionEntity",
             "com.simibubi.create.content.trains.entity.Navigation",

@@ -13,6 +13,8 @@
     "ContraptionMixin",
     "CurvedTrackDestroyPacketMixin",
     "CurvedTrackSelectionPacketMixin",
+    "DeployerFakePlayerAccessor",
+    "HarvesterMovementBehaviourMixin",
     "LivingEntityMixin",
     "NavigationMixin",
     "PlacementInfoMixin",
@@ -28,7 +30,8 @@
     "TrackGraphAccessor",
     "TrackPaverMixin",
     "TrackPlacementMixin",
-    "TrackTargetingBlockItemMixin"
+    "TrackTargetingBlockItemMixin",
+    "TreeCutterTreeMixin"
   ],
   "injectors": {
     "defaultRequire": 1
