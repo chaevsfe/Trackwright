@@ -36,8 +36,6 @@ public abstract class TreeCutterTreeMixin {
         at = @At("HEAD")
     )
     private void trackwright$keepMarkedBlocks(Level level, ItemStack toDamage, @Nullable Player player, BiConsumer<BlockPos, ItemStack> drop, CallbackInfo ci) {
-        Markers.removeKept(level, attachments);
-        Markers.removeKept(level, logs);
-        Markers.removeKept(level, leaves);
+        Markers.removeKept(level, logs, leaves, attachments);
     }
 }
