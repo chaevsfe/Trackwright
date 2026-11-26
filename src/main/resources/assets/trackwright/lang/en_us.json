@@ -59,7 +59,7 @@
   "trackwright.guide.paving": "Paving used %s",
   "trackwright.guide.through_blocks": "Runs straight through %s blocks",
   "trackwright.guide.through_blocks_one": "Runs straight through %s block",
-  "trackwright.guide.bridge_limits": "Stations on it cannot build or take apart trains. Branches and switches go only at its two ends",
+  "trackwright.guide.bridge_limits": "Stations on it cannot build or take apart trains. Place a track on its line to split it.",
   "trackwright.guide.bore_hint": "Hold a pickaxe in your off hand to mine through for ordinary track",
   "trackwright.guide.bore_off": "Mining with the off-hand tool is turned off on this server",
   "trackwright.guide.bore_creative_only": "Mining with the off-hand tool works only in creative mode on this server",
