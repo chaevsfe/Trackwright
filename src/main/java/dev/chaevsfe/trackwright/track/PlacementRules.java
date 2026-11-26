@@ -307,6 +307,7 @@ public final class PlacementRules {
         BezierConnection curve = info.curve;
         if (curve != null) {
             BoreBand.curvePoints(line, curve, pos1);
+            line.curve(curve, body.cells());
         }
         line.centre(pos2);
         BoreBand.Line seeds = line.build();
@@ -333,7 +334,7 @@ public final class PlacementRules {
             if (!mined.contains(pos.above()) && !level.isLoaded(pos.above())) {
                 return false;
             }
-            if (!settings.boreLavaCheck()) {
+            if (!settings.boreLavaCheck() && !settings.boreWaterCheck()) {
                 continue;
             }
             for (Direction direction : Direction.values()) {
