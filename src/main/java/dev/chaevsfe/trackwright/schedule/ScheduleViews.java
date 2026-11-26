@@ -7,6 +7,7 @@ import com.simibubi.create.content.trains.schedule.ScheduleEntry;
 import com.simibubi.create.content.trains.schedule.destination.ScheduleInstruction;
 import dev.chaevsfe.trackwright.TagReads;
 import dev.chaevsfe.trackwright.network.TrackwrightNetwork;
+import net.minecraft.ChatFormatting;
 import net.minecraft.locale.Language;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -32,8 +33,20 @@ public final class ScheduleViews {
     private static final String INSTRUCTION = "Instruction";
     private static final String ID = "Id";
     private static final String DATA = "Data";
-    private static final String LABEL = "Switch Train Actors: ";
-    private static final String ALL = "All actors";
+    private static final String LABEL = "Actors: ";
+    private static final String ALL = "All";
+    private static final String MECHANICAL = "Mechanical ";
+    private static final String CUT = ".";
+    private static final int TITLE_WIDTH = 119;
+    private static final int WIDEST = 10;
+    private static final byte[] ADVANCES = {
+        4, 2, 4, 6, 6, 6, 6, 2, 4, 4, 4, 6, 2, 6, 2, 6,
+        6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 2, 2, 5, 6, 5, 6,
+        7, 6, 6, 6, 6, 6, 6, 6, 6, 4, 6, 6, 6, 6, 6, 6,
+        6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 4, 6, 4, 6, 6,
+        3, 6, 6, 6, 6, 6, 5, 6, 6, 2, 6, 5, 3, 6, 6, 6,
+        6, 6, 6, 6, 4, 6, 6, 6, 6, 6, 6, 4, 2, 4, 7
+    };
     private static final Map<UUID, Long> TOKENS = new ConcurrentHashMap<>();
     private static final Set<UUID> OPEN = ConcurrentHashMap.newKeySet();
     private static final SecureRandom RANDOM = new SecureRandom();
@@ -127,7 +140,8 @@ public final class ScheduleViews {
     private static String label(CompoundTag data) {
         String actor = TagReads.stringOr(data, ActorStepInstruction.ACTOR, "");
         boolean on = TagReads.intOr(data, ActorStepInstruction.MODE, ActorStepInstruction.TURN_ON) != ActorStepInstruction.TURN_OFF;
-        return LABEL + name(actor) + (on ? " on" : " off");
+        String mode = on ? " on" : " off";
+        return LABEL + fit(name(actor), TITLE_WIDTH - width(LABEL) - width(mode)) + mode;
     }
 
     private static String name(String actor) {
@@ -136,10 +150,52 @@ public final class ScheduleViews {
         }
         ItemStack stack = ActorSwitch.stackOf(actor);
         if (stack == null || stack.isEmpty()) {
-            return actor;
+            return path(actor);
         }
         String key = stack.getItem().getDescriptionId();
         Language language = Language.getInstance();
-        return language.has(key) ? language.getOrDefault(key) : actor;
+        if (!language.has(key)) {
+            return path(actor);
+        }
+        String name = ChatFormatting.stripFormatting(language.getOrDefault(key)).strip();
+        if (name.startsWith(MECHANICAL) && name.length() > MECHANICAL.length()) {
+            name = name.substring(MECHANICAL.length()).strip();
+        }
+        return name.isEmpty() ? path(actor) : name;
+    }
+
+    private static String path(String actor) {
+        ResourceLocation id = ResourceLocation.tryParse(actor);
+        return id == null ? actor : id.getPath();
+    }
+
+    private static String fit(String name, int room) {
+        int used = width(name);
+        if (used <= room) {
+            return name;
+        }
+        int end = name.length();
+        used += width(CUT);
+        while (end > 0 && used > room) {
+            end--;
+            used -= advance(name.charAt(end));
+        }
+        if (end > 0 && Character.isHighSurrogate(name.charAt(end - 1))) {
+            end--;
+        }
+        return name.substring(0, end).stripTrailing() + CUT;
+    }
+
+    private static int width(String text) {
+        int width = 0;
+        for (int i = 0; i < text.length(); i++) {
+            width += advance(text.charAt(i));
+        }
+        return width;
+    }
+
+    private static int advance(char c) {
+        int index = c - ' ';
+        return index >= 0 && index < ADVANCES.length ? ADVANCES[index] : WIDEST;
     }
 }
