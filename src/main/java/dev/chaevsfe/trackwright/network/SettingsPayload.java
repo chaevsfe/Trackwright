@@ -14,7 +14,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 
 public record SettingsPayload(int version, CompoundTag fields) implements CustomPacketPayload {
-    public static final int VERSION = 3;
+    public static final int VERSION = 4;
     public static final Type<SettingsPayload> TYPE = new Type<>(Identifier.fromNamespaceAndPath(Trackwright.MOD_ID, "settings"));
     public static final StreamCodec<ByteBuf, SettingsPayload> STREAM_CODEC = StreamCodec.composite(
         ByteBufCodecs.VAR_INT, SettingsPayload::version,
@@ -46,6 +46,9 @@ public record SettingsPayload(int version, CompoundTag fields) implements Custom
         fields.putBoolean(ServerConfig.CONTRAPTION_CONTROLS_HOTKEYS, settings.contraptionControlsHotkeys());
         fields.putString(ServerConfig.UNBREAKABLE_MARKERS, settings.unbreakableMarkers().id());
         fields.putString(ServerConfig.CLEAR_TRACK_BED, settings.clearTrackBed().id());
+        fields.putBoolean(ServerConfig.BORE_SLOPE_CLEARANCE, settings.boreSlopeClearance());
+        fields.putInt(ServerConfig.BORE_FALLING_COLUMN, settings.boreFallingColumn());
+        fields.putBoolean(ServerConfig.BORE_WATER_CHECK, settings.boreWaterCheck());
         return new SettingsPayload(VERSION, fields);
     }
 
@@ -90,7 +93,10 @@ public record SettingsPayload(int version, CompoundTag fields) implements Custom
             fields.getBooleanOr(ServerConfig.ROLLER_RESHAPE, false),
             fields.getBooleanOr(ServerConfig.CONTRAPTION_CONTROLS_HOTKEYS, false),
             MarkerMode.byId(fields.getStringOr(ServerConfig.UNBREAKABLE_MARKERS, MarkerMode.OFF.id())),
-            BoreMode.byId(fields.getStringOr(ServerConfig.CLEAR_TRACK_BED, BoreMode.OFF.id()))
+            BoreMode.byId(fields.getStringOr(ServerConfig.CLEAR_TRACK_BED, BoreMode.OFF.id())),
+            fields.getBooleanOr(ServerConfig.BORE_SLOPE_CLEARANCE, false),
+            fields.getIntOr(ServerConfig.BORE_FALLING_COLUMN, 0),
+            fields.getBooleanOr(ServerConfig.BORE_WATER_CHECK, false)
         );
     }
 
