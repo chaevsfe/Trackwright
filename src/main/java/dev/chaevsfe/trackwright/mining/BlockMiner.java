@@ -16,6 +16,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
@@ -27,9 +28,11 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.Tool;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Fallable;
+import net.minecraft.world.level.block.IceBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.common.NeoForge;
@@ -79,7 +82,7 @@ public final class BlockMiner {
     public record Problem(Refusal refusal, BlockPos pos, BlockState state) {
     }
 
-    public record Rules(boolean lavaCheck, double maxHardness, boolean waterCheck) {
+    public record Rules(boolean lavaCheck, double maxHardness, boolean waterCheck, boolean iceMelts) {
     }
 
     public record Outcome(int mined, @Nullable BlockPos stoppedAt, List<ItemStack> collected) {
@@ -149,6 +152,17 @@ public final class BlockMiner {
         return tool.isDamageableItem() ? tool.getMaxDamage() - tool.getDamageValue() : -1;
     }
 
+    public static boolean iceMelts(ItemStack tool, boolean creative) {
+        return !creative && !EnchantmentHelper.hasTag(tool, EnchantmentTags.PREVENTS_ICE_MELTING);
+    }
+
+    public static boolean waterWhenMined(Level level, BlockPos pos, boolean iceMelts) {
+        if (level.getFluidState(pos).is(FluidTags.WATER)) {
+            return true;
+        }
+        return iceMelts && level.getBlockState(pos).getBlock() instanceof IceBlock && !level.dimensionType().ultraWarm();
+    }
+
     public static @Nullable Problem checkSurroundings(Level level, Collection<BlockPos> cells, Rules rules) {
         Set<BlockPos> mined = new HashSet<>(cells);
         for (BlockPos pos : cells) {
@@ -168,7 +182,7 @@ public final class BlockMiner {
             if (!rules.lavaCheck() && !rules.waterCheck()) {
                 continue;
             }
-            if (rules.waterCheck() && level.isLoaded(pos) && level.getFluidState(pos).is(FluidTags.WATER)) {
+            if (rules.waterCheck() && level.isLoaded(pos) && waterWhenMined(level, pos, rules.iceMelts())) {
                 return new Problem(Refusal.WATER, pos.immutable(), level.getBlockState(pos));
             }
             for (Direction direction : Direction.values()) {

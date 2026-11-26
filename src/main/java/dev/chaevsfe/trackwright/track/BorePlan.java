@@ -77,7 +77,8 @@ public record BorePlan(
     public static BorePlan of(Level level, ItemStack tool, boolean creative, List<BlockPos> path, Set<BlockPos> blocked, Set<BlockPos> body,
                               BoreBand.Line line, BoreProfile profile, @Nullable BlockPos unloaded, boolean unseen,
                               TrackwrightSettings settings, boolean clearing) {
-        BlockMiner.Rules rules = new BlockMiner.Rules(settings.boreLavaCheck(), settings.boreMaxHardness(), settings.boreWaterCheck());
+        BlockMiner.Rules rules = new BlockMiner.Rules(settings.boreLavaCheck(), settings.boreMaxHardness(), settings.boreWaterCheck(),
+            BlockMiner.iceMelts(tool, creative));
         Map<BlockPos, Integer> raised = settings.boreSlopeClearance() && line.curve() != null
             ? SlopeClearance.extraRows(line.curve(), line.curveCells(), profile.up()) : Map.of();
         Set<BlockPos> onPath = new HashSet<>(path);
@@ -194,7 +195,7 @@ public record BorePlan(
             problem = BlockMiner.checkSurroundings(level, all, rules);
         }
         return new BorePlan(new ArrayList<>(all), track, bodyMined, band, profile, wear, left, creative, problem, guessed, kept,
-            waterNext(level, all));
+            waterNext(level, all, rules.iceMelts()));
     }
 
     private static void fallingColumns(Level level, Set<BlockPos> all, List<BlockPos> band, int cap) {
@@ -237,10 +238,10 @@ public record BorePlan(
         return false;
     }
 
-    private static int waterNext(Level level, Set<BlockPos> mined) {
+    private static int waterNext(Level level, Set<BlockPos> mined, boolean iceMelts) {
         int touching = 0;
         for (BlockPos cell : mined) {
-            if (level.isLoaded(cell) && level.getFluidState(cell).is(FluidTags.WATER)) {
+            if (level.isLoaded(cell) && BlockMiner.waterWhenMined(level, cell, iceMelts)) {
                 touching++;
                 continue;
             }
