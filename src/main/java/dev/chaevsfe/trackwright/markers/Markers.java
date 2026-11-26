@@ -1,5 +1,6 @@
 package dev.chaevsfe.trackwright.markers;
 
+import com.simibubi.create.content.kinetics.saw.TreeCutter;
 import dev.chaevsfe.trackwright.Trackwright;
 import dev.chaevsfe.trackwright.config.MarkerMode;
 import dev.chaevsfe.trackwright.config.ServerConfig;
@@ -26,7 +27,13 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.CarpetBlock;
+import net.minecraft.world.level.block.CocoaBlock;
 import net.minecraft.world.level.block.Fallable;
+import net.minecraft.world.level.block.MangrovePropaguleBlock;
+import net.minecraft.world.level.block.VineBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.bus.api.EventPriority;
@@ -41,9 +48,13 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiPredicate;
@@ -119,7 +130,7 @@ public final class Markers {
         int top = level.getMaxBuildHeight() - 1;
         while (cursor.getY() < top) {
             cursor.move(Direction.UP);
-            if (!(level.getBlockState(cursor).getBlock() instanceof Fallable)) {
+            if (!restsOnBelow(level.getBlockState(cursor))) {
                 return false;
             }
             if (markedFor(level, cursor)) {
@@ -129,10 +140,66 @@ public final class Markers {
         return false;
     }
 
-    public static void removeKept(Level level, List<BlockPos> cells) {
-        if (!cells.isEmpty() && enabled(level)) {
-            cells.removeIf(pos -> keeps(level, pos));
+    public static void removeKept(Level level, List<BlockPos> logs, List<BlockPos> leaves, List<BlockPos> attachments) {
+        if (!enabled(level)) {
+            return;
         }
+        Set<BlockPos> hanging = new HashSet<>(attachments);
+        Set<BlockPos> held = new HashSet<>();
+        ArrayDeque<BlockPos> work = new ArrayDeque<>();
+        for (BlockPos pos : attachments) {
+            if (keeps(level, pos)) {
+                held.add(pos);
+                work.add(pos);
+            }
+        }
+        while (!work.isEmpty()) {
+            BlockPos pos = work.poll();
+            for (BlockPos support : supports(level, level.getBlockState(pos), pos)) {
+                if (held.add(support) && hanging.contains(support)) {
+                    work.add(support);
+                }
+            }
+        }
+        removeKept(level, attachments, held);
+        removeKept(level, logs, held);
+        removeKept(level, leaves, held);
+    }
+
+    private static void removeKept(Level level, List<BlockPos> cells, Set<BlockPos> held) {
+        if (!cells.isEmpty()) {
+            cells.removeIf(pos -> held.contains(pos) || keeps(level, pos));
+        }
+    }
+
+    private static boolean restsOnBelow(BlockState state) {
+        return state.getBlock() instanceof Fallable || TreeCutter.isVerticalPlant(state) || TreeCutter.isChorus(state);
+    }
+
+    private static List<BlockPos> supports(Level level, BlockState state, BlockPos pos) {
+        Block block = state.getBlock();
+        if (block instanceof CocoaBlock) {
+            return List.of(pos.relative(state.getValue(CocoaBlock.FACING)));
+        }
+        if (block instanceof VineBlock) {
+            List<BlockPos> out = new ArrayList<>();
+            VineBlock.PROPERTY_BY_DIRECTION.forEach((direction, face) -> {
+                if (state.getValue(face)) {
+                    out.add(pos.relative(direction));
+                }
+            });
+            if (level.getBlockState(pos.above()).getBlock() instanceof VineBlock) {
+                out.add(pos.above());
+            }
+            return out;
+        }
+        if (block instanceof MangrovePropaguleBlock) {
+            return List.of(state.getValue(MangrovePropaguleBlock.HANGING) ? pos.above() : pos.below());
+        }
+        if (block instanceof CarpetBlock) {
+            return List.of(pos.below());
+        }
+        return List.of();
     }
 
     private static boolean enabled(Level level) {
