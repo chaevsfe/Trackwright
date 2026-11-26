@@ -212,14 +212,29 @@ public record BorePlan(
                 column.add(pos);
                 pos = pos.above();
             }
-            if (column.isEmpty() || column.size() > cap || added + column.size() > FALLING_TOTAL || !level.isLoaded(pos)
-                || !level.getFluidState(pos).isEmpty() || level.canSeeSky(pos)) {
+            if (column.isEmpty() || column.size() > cap || added + column.size() > FALLING_TOTAL || open(level, pos) || openBeside(level, column, all)) {
                 continue;
             }
             all.addAll(column);
             band.addAll(column);
             added += column.size();
         }
+    }
+
+    private static boolean open(Level level, BlockPos pos) {
+        return !level.isLoaded(pos) || !level.getFluidState(pos).isEmpty() || level.canSeeSky(pos);
+    }
+
+    private static boolean openBeside(Level level, List<BlockPos> column, Set<BlockPos> all) {
+        for (BlockPos cell : column) {
+            for (Direction direction : Direction.Plane.HORIZONTAL) {
+                BlockPos next = cell.relative(direction);
+                if (!all.contains(next) && open(level, next)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private static int waterNext(Level level, Set<BlockPos> mined) {
