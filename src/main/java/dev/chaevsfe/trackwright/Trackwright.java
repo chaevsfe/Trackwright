@@ -7,6 +7,7 @@ import dev.chaevsfe.trackwright.network.TrackwrightNetwork;
 import dev.chaevsfe.trackwright.schedule.ActorSteps;
 import dev.chaevsfe.trackwright.schedule.ScheduleViews;
 import dev.chaevsfe.trackwright.track.BoreProfiles;
+import dev.chaevsfe.trackwright.track.BridgeSplit;
 import dev.chaevsfe.trackwright.track.ClearBed;
 import dev.chaevsfe.trackwright.track.PassengerResync;
 import dev.chaevsfe.trackwright.undo.UndoCommand;
@@ -63,6 +64,8 @@ public final class Trackwright implements ModInitializer {
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> PassengerResync.clear());
         ServerTickEvents.END_SERVER_TICK.register(PassengerResync::tick);
         ServerTickEvents.END_SERVER_TICK.register(UndoJournal::tick);
+        ServerTickEvents.END_SERVER_TICK.register(BridgeSplit::tick);
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> BridgeSplit.clear());
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> UndoJournal.clearAll());
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> UndoJournal.forget(handler.player.getUUID()));
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> UndoJournal.sendState(handler.player));
