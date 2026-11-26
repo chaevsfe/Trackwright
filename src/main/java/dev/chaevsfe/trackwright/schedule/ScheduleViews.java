@@ -2,6 +2,7 @@ package dev.chaevsfe.trackwright.schedule;
 
 import com.zurrtum.create.AllDataComponents;
 import com.zurrtum.create.AllSchedules;
+import com.zurrtum.create.content.kinetics.deployer.DeployerPlayer;
 import com.zurrtum.create.content.trains.schedule.Schedule;
 import com.zurrtum.create.content.trains.schedule.ScheduleEntry;
 import com.zurrtum.create.content.trains.schedule.destination.ScheduleInstruction;
@@ -39,6 +40,9 @@ public final class ScheduleViews {
     }
 
     public static ItemStack view(ServerPlayer player, ItemStack held) {
+        if (player instanceof DeployerPlayer) {
+            return held;
+        }
         UUID id = player.getUUID();
         CompoundTag schedule = held.get(AllDataComponents.TRAIN_SCHEDULE);
         if (TrackwrightNetwork.hasTrackwright(player) || schedule == null || !ActorSteps.contains(schedule)) {
