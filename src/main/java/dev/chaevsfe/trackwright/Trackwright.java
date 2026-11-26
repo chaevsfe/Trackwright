@@ -49,10 +49,12 @@ public final class Trackwright {
             BoreProfiles.clearAll();
             TrainControls.clearAll();
             ScheduleViews.clearAll();
+            BridgeSplit.clear();
         });
         game.addListener(ServerTickEvent.Post.class, event -> {
             PassengerResync.tick(event.getServer());
             UndoJournal.tick(event.getServer());
+            BridgeSplit.tick(event.getServer());
         });
         game.addListener(PlayerEvent.PlayerLoggedInEvent.class, event -> {
             if (event.getEntity() instanceof ServerPlayer player) {

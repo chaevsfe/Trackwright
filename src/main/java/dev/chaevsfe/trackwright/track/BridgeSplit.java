@@ -14,6 +14,7 @@ import net.createmod.catnip.data.Couple;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -43,6 +44,7 @@ public final class BridgeSplit {
     private static final String ALTERNATE_GET = "isAlternate";
     private static final String ALTERNATE_SET = "setAlternate";
 
+    private static final List<Resend> RESENDS = new ArrayList<>();
     private static @Nullable Pending pending;
 
     private BridgeSplit() {
@@ -62,6 +64,9 @@ public final class BridgeSplit {
     }
 
     private record Pending(Level level, BlockPos pos, Player player, ItemStack held, long time, Thread thread, Plan plan) {
+    }
+
+    private record Resend(ServerLevel level, BlockPos pos) {
     }
 
     public static Decision decide(Level level, BlockState state, BlockPlaceContext context, StraightConnections.Line line) {
@@ -173,6 +178,29 @@ public final class BridgeSplit {
         if (!player.isCreative()) {
             settle(player, stack, plan);
         }
+        if (middle != null && level instanceof ServerLevel serverLevel) {
+            RESENDS.add(new Resend(serverLevel, pos.immutable()));
+        }
+    }
+
+    public static void tick(MinecraftServer server) {
+        if (RESENDS.isEmpty()) {
+            return;
+        }
+        List<Resend> due = List.copyOf(RESENDS);
+        RESENDS.clear();
+        for (Resend resend : due) {
+            ServerLevel level = resend.level();
+            if (level.getServer() == server && level.isLoaded(resend.pos()) && level.getBlockEntity(resend.pos()) instanceof TrackBlockEntity) {
+                BlockState state = level.getBlockState(resend.pos());
+                level.sendBlockUpdated(resend.pos(), state, state, Block.UPDATE_CLIENTS);
+            }
+        }
+    }
+
+    public static void clear() {
+        RESENDS.clear();
+        pending = null;
     }
 
     private static void join(TrackBlockEntity from, TrackBlockEntity to, BezierConnection piece, Plan plan) {
