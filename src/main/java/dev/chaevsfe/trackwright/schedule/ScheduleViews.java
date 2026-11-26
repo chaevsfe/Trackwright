@@ -36,6 +36,7 @@ public final class ScheduleViews {
     private static final String ALL = "All";
     private static final String MECHANICAL = "Mechanical ";
     private static final String CUT = ".";
+    private static final String SECTION = String.valueOf(ChatFormatting.PREFIX_CODE);
     private static final int TITLE_WIDTH = 119;
     private static final int WIDEST = 10;
     private static final byte[] ADVANCES = {
@@ -157,7 +158,7 @@ public final class ScheduleViews {
         if (!language.has(key)) {
             return path(actor);
         }
-        String name = ChatFormatting.stripFormatting(language.getOrDefault(key)).strip();
+        String name = plain(language.getOrDefault(key));
         if (name.startsWith(MECHANICAL) && name.length() > MECHANICAL.length()) {
             name = name.substring(MECHANICAL.length()).strip();
         }
@@ -166,7 +167,11 @@ public final class ScheduleViews {
 
     private static String path(String actor) {
         Identifier id = Identifier.tryParse(actor);
-        return id == null ? actor : id.getPath();
+        return id == null ? plain(actor) : id.getPath();
+    }
+
+    private static String plain(String text) {
+        return ChatFormatting.stripFormatting(text).replace(SECTION, "").strip();
     }
 
     private static String fit(String name, int room) {
