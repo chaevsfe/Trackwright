@@ -159,7 +159,14 @@ public record BorePlan(
                 (body.contains(cell) ? bodyMined : track).add(cell);
             }
         }
-        fallingColumns(level, all, band, settings.boreFallingColumn());
+        Falling falling = fallingColumns(level, all, band, settings.boreFallingColumn());
+        if (falling.unloaded() != null) {
+            if (level.isClientSide()) {
+                guessed = true;
+            } else if (problem == null) {
+                problem = new BlockMiner.Problem(BlockMiner.Refusal.NOT_LOADED, falling.unloaded(), Blocks.AIR.defaultBlockState());
+            }
+        }
         List<BlockPos> kept = new ArrayList<>();
         if (clearing) {
             Set<BlockPos> skipped = new HashSet<>();
@@ -179,6 +186,12 @@ public record BorePlan(
         }
         Held held = holdUp(level, all, side, clearing, kept, track, bodyMined, band);
         guessed |= held.guessed();
+        for (List<BlockPos> column : falling.columns()) {
+            if (!all.contains(column.getFirst().below()) || !all.containsAll(column)) {
+                column.forEach(all::remove);
+                band.removeAll(column);
+            }
+        }
         int left = creative ? -1 : BlockMiner.usesLeft(tool);
         int wear = 0;
         for (BlockPos pos : all) {
@@ -205,10 +218,15 @@ public record BorePlan(
             waterNext(level, all, rules.iceMelts()));
     }
 
-    private static void fallingColumns(Level level, Set<BlockPos> all, List<BlockPos> band, int cap) {
+    private record Falling(List<List<BlockPos>> columns, @Nullable BlockPos unloaded) {
+    }
+
+    private static Falling fallingColumns(Level level, Set<BlockPos> all, List<BlockPos> band, int cap) {
         if (cap <= 0) {
-            return;
+            return new Falling(List.of(), null);
         }
+        List<List<BlockPos>> columns = new ArrayList<>();
+        BlockPos unloaded = null;
         int added = 0;
         for (BlockPos cell : List.copyOf(all)) {
             BlockPos pos = cell.above();
@@ -220,29 +238,57 @@ public record BorePlan(
                 column.add(pos);
                 pos = pos.above();
             }
-            if (column.isEmpty() || column.size() > cap || added + column.size() > FALLING_TOTAL || open(level, pos) || openBeside(level, column, all)) {
+            if (column.isEmpty() || column.size() > cap || added + column.size() > FALLING_TOTAL) {
+                continue;
+            }
+            List<BlockPos> around = new ArrayList<>();
+            around.add(pos);
+            for (BlockPos part : column) {
+                for (Direction direction : Direction.Plane.HORIZONTAL) {
+                    BlockPos next = part.relative(direction);
+                    if (!all.contains(next)) {
+                        around.add(next);
+                    }
+                }
+            }
+            BlockPos missing = null;
+            boolean open = false;
+            for (int i = 0; i < around.size() && !open; i++) {
+                BlockPos next = around.get(i);
+                if (!level.isLoaded(next)) {
+                    if (missing == null) {
+                        missing = next.immutable();
+                    }
+                } else {
+                    open = open(level, next, i > 0);
+                }
+            }
+            if (open) {
+                continue;
+            }
+            if (missing != null) {
+                if (unloaded == null) {
+                    unloaded = missing;
+                }
                 continue;
             }
             all.addAll(column);
             band.addAll(column);
+            columns.add(column);
             added += column.size();
         }
+        return new Falling(columns, unloaded);
     }
 
-    private static boolean open(Level level, BlockPos pos) {
-        return !level.isLoaded(pos) || !level.getFluidState(pos).isEmpty() || level.canSeeSky(pos);
-    }
-
-    private static boolean openBeside(Level level, List<BlockPos> column, Set<BlockPos> all) {
-        for (BlockPos cell : column) {
-            for (Direction direction : Direction.Plane.HORIZONTAL) {
-                BlockPos next = cell.relative(direction);
-                if (!all.contains(next) && open(level, next)) {
-                    return true;
-                }
-            }
+    private static boolean open(Level level, BlockPos pos, boolean beside) {
+        if (!level.getFluidState(pos).isEmpty() || level.canSeeSky(pos)) {
+            return true;
         }
-        return false;
+        if (!beside || !(level.getBlockState(pos).getBlock() instanceof Fallable)) {
+            return false;
+        }
+        BlockPos under = pos.below();
+        return !level.isLoaded(under) || !level.getBlockState(under).isFaceSturdy(level, under, Direction.UP);
     }
 
     private static int waterNext(Level level, Set<BlockPos> mined, boolean iceMelts) {
