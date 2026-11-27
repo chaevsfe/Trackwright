@@ -77,10 +77,16 @@ public record BorePlan(
     public static BorePlan of(Level level, ItemStack tool, boolean creative, List<BlockPos> path, Set<BlockPos> blocked, Set<BlockPos> body,
                               BoreBand.Line line, BoreProfile profile, @Nullable BlockPos unloaded, boolean unseen,
                               TrackwrightSettings settings, boolean clearing) {
+        return of(level, tool, creative, path, blocked, body, line, profile, unloaded, unseen, settings, clearing, settings.boreSlopeClearance());
+    }
+
+    public static BorePlan of(Level level, ItemStack tool, boolean creative, List<BlockPos> path, Set<BlockPos> blocked, Set<BlockPos> body,
+                              BoreBand.Line line, BoreProfile profile, @Nullable BlockPos unloaded, boolean unseen,
+                              TrackwrightSettings settings, boolean clearing, boolean slopeRows) {
         BlockMiner.Rules rules = new BlockMiner.Rules(settings.boreLavaCheck(), settings.boreMaxHardness(), settings.boreWaterCheck(),
             BlockMiner.iceMelts(tool, creative));
         Map<BlockPos, List<BlockPos>> sides = BoreBand.sides(line, profile);
-        Map<BlockPos, Integer> raised = settings.boreSlopeClearance() && line.curve() != null && profile.up() >= SlopeClearance.MIN_UP
+        Map<BlockPos, Integer> raised = slopeRows && line.curve() != null && profile.up() >= SlopeClearance.MIN_UP
             ? SlopeClearance.extraRows(line.curve(), sides, line.curveCells(), profile.up()) : Map.of();
         Set<BlockPos> onPath = new HashSet<>(path);
         onPath.addAll(line.cells());
