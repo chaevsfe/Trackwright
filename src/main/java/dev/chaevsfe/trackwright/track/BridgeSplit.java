@@ -97,7 +97,7 @@ public final class BridgeSplit {
         if (conversion != null) {
             return refuse(conversion);
         }
-        if (BlockMiner.symmetryWandInHotbar(player)) {
+        if (BlockMiner.symmetryWandInHotbar(player, true)) {
             return refuse(Messages.BORE_SYMMETRY);
         }
         if (level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
