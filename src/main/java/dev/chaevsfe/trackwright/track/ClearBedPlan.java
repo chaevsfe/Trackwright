@@ -36,6 +36,11 @@ public record ClearBedPlan(BlockPos track, BlockPos target, BorePlan bore, long 
 
     public static ClearBedPlan of(Level level, BlockPos track, BezierConnection connection, ItemStack tool, boolean creative, BoreProfile profile,
                                   TrackwrightSettings settings) {
+        return of(level, track, connection, tool, creative, profile, settings, settings.boreSlopeClearance());
+    }
+
+    public static ClearBedPlan of(Level level, BlockPos track, BezierConnection connection, ItemStack tool, boolean creative, BoreProfile profile,
+                                  TrackwrightSettings settings, boolean slopeRows) {
         BlockPos origin = connection.bePositions.getFirst();
         BlockPos other = connection.bePositions.getSecond();
         PathCells.Body body = PathCells.body(connection, Set.of());
@@ -80,8 +85,8 @@ public record ClearBedPlan(BlockPos track, BlockPos target, BorePlan bore, long 
         line.centre(other);
         BoreBand.Line built = line.build();
         BorePlan bore = BorePlan.of(level, tool, creative, new ArrayList<>(path), blocked, Set.of(), built, profile, unloaded, unseen,
-            settings, true);
-        if (bore.problem() != null && settings.boreSlopeClearance()) {
+            settings, true, slopeRows);
+        if (bore.problem() != null && slopeRows) {
             BorePlan flat = BorePlan.of(level, tool, creative, new ArrayList<>(path), blocked, Set.of(), built, profile, unloaded, unseen,
                 settings, true, false);
             if (flat.problem() == null) {

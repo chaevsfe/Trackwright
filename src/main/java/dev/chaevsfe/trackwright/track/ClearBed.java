@@ -236,6 +236,17 @@ public final class ClearBed {
             return;
         }
         BlockMiner.Problem permission = BlockMiner.checkPermission(level, player, bore.cells(), InteractionHand.MAIN_HAND);
+        if (permission != null && settings.boreSlopeClearance()) {
+            ClearBedPlan flat = ClearBedPlan.of(level, track.getBlockPos(), connection, player.getMainHandItem(), player.isCreative(), profile, settings,
+                false);
+            BorePlan flatBore = flat.bore();
+            if (flatBore.problem() == null && !flatBore.cells().isEmpty()
+                && BlockMiner.checkPermission(level, player, flatBore.cells(), InteractionHand.MAIN_HAND) == null) {
+                plan = flat;
+                bore = flatBore;
+                permission = null;
+            }
+        }
         if (permission != null) {
             OFFERS.remove(id);
             refuse(player, ClearMessages.refusal(permission));
