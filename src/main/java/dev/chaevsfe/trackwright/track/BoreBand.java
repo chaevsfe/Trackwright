@@ -45,11 +45,15 @@ public final class BoreBand {
         }
     }
 
-    public record Line(List<BlockPos> cells, List<Vec3> points, @Nullable BezierConnection curve, List<BlockPos> curveCells) {
+    public record Anchor(BlockPos pos, Vec3 outward) {
+    }
+
+    public record Line(List<BlockPos> cells, List<Vec3> points, @Nullable BezierConnection curve, List<BlockPos> curveCells, List<Anchor> anchors) {
         public Line {
             cells = List.copyOf(cells);
             points = List.copyOf(points);
             curveCells = List.copyOf(curveCells);
+            anchors = List.copyOf(anchors);
         }
     }
 
@@ -58,6 +62,7 @@ public final class BoreBand {
         private final List<Vec3> points = new ArrayList<>();
         private @Nullable BezierConnection curve;
         private List<BlockPos> curveCells = List.of();
+        private final List<Anchor> anchors = new ArrayList<>();
 
         public Builder curve(BezierConnection connection, List<BlockPos> body) {
             curve = connection;
@@ -89,8 +94,13 @@ public final class BoreBand {
             return point(new Vec3(cell.getX() + 0.5, 0, cell.getZ() + 0.5));
         }
 
+        public Builder anchor(BlockPos cell, Vec3 outward) {
+            anchors.add(new Anchor(cell.immutable(), outward));
+            return this;
+        }
+
         public Line build() {
-            return new Line(cells, points, curve, curveCells);
+            return new Line(cells, points, curve, curveCells, anchors);
         }
     }
 
