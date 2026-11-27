@@ -79,8 +79,9 @@ public record BorePlan(
                               TrackwrightSettings settings, boolean clearing) {
         BlockMiner.Rules rules = new BlockMiner.Rules(settings.boreLavaCheck(), settings.boreMaxHardness(), settings.boreWaterCheck(),
             BlockMiner.iceMelts(tool, creative));
-        Map<BlockPos, Integer> raised = settings.boreSlopeClearance() && line.curve() != null
-            ? SlopeClearance.extraRows(line.curve(), line.curveCells(), profile.up()) : Map.of();
+        Map<BlockPos, List<BlockPos>> sides = BoreBand.sides(line, profile);
+        Map<BlockPos, Integer> raised = settings.boreSlopeClearance() && line.curve() != null && profile.up() >= SlopeClearance.MIN_UP
+            ? SlopeClearance.extraRows(line.curve(), sides, line.curveCells(), profile.up()) : Map.of();
         Set<BlockPos> onPath = new HashSet<>(path);
         onPath.addAll(line.cells());
         Set<BlockPos> all = new LinkedHashSet<>();
@@ -107,7 +108,7 @@ public record BorePlan(
         }
         Set<BlockPos> blockedPath = new HashSet<>(path);
         blockedPath.retainAll(blocked);
-        for (Map.Entry<BlockPos, List<BlockPos>> entry : BoreBand.sides(line, profile).entrySet()) {
+        for (Map.Entry<BlockPos, List<BlockPos>> entry : sides.entrySet()) {
             BlockPos seed = entry.getKey();
             List<BlockPos> lineCells = new ArrayList<>();
             lineCells.add(seed);
