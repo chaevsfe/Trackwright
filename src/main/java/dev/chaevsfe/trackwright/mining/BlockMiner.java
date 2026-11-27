@@ -106,11 +106,15 @@ public final class BlockMiner {
     }
 
     public static boolean symmetryWandInHotbar(Player player) {
+        return symmetryWandInHotbar(player, false);
+    }
+
+    public static boolean symmetryWandInHotbar(Player player, boolean evenSimulating) {
         Inventory inventory = player.getInventory();
         for (int slot = 0, size = Inventory.getSelectionSize(); slot < size; slot++) {
             ItemStack stack = inventory.getItem(slot);
             if (stack.is(AllItems.WAND_OF_SYMMETRY) && stack.has(AllDataComponents.SYMMETRY_WAND) && stack.getOrDefault(AllDataComponents.SYMMETRY_WAND_ENABLE, false)
-                && !stack.getOrDefault(AllDataComponents.SYMMETRY_WAND_SIMULATE, false)) {
+                && (evenSimulating || !stack.getOrDefault(AllDataComponents.SYMMETRY_WAND_SIMULATE, false))) {
                 return true;
             }
         }
