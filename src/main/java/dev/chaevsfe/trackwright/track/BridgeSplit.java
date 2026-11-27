@@ -78,7 +78,8 @@ public final class BridgeSplit {
         Player player = context.getPlayer();
         ItemStack held = context.getItemInHand();
         if (settings == null || !settings.straightThroughBlocks() || player == null || player instanceof DeployerFakePlayer
-            || held.has(AllDataComponents.TRACK_CONNECTING_FROM) || !(state.getBlock() instanceof TrackBlock track)) {
+            || !level.isClientSide() && !level.captureBlockSnapshots || held.has(AllDataComponents.TRACK_CONNECTING_FROM)
+            || !(state.getBlock() instanceof TrackBlock track)) {
             return refuse(Messages.OVERLAPS_STRAIGHT);
         }
         Bridge bridge = find(level, line);
@@ -130,7 +131,8 @@ public final class BridgeSplit {
             return;
         }
         pending = null;
-        if (!result.consumesAction() || current.level() != level || context.getPlayer() != current.player() || current.time() != level.getGameTime()) {
+        if (!result.consumesAction() || current.level() != level || context.getPlayer() != current.player() || context.getItemInHand() != current.held()
+            || current.time() != level.getGameTime()) {
             return;
         }
         if (level.getBlockState(current.pos()) != current.state()) {
