@@ -156,16 +156,37 @@ public final class BlockMiner {
         return !creative && !EnchantmentHelper.hasTag(tool, EnchantmentTags.PREVENTS_ICE_MELTING);
     }
 
-    public static boolean waterWhenMined(Level level, BlockPos pos, boolean iceMelts) {
+    public static Set<BlockPos> turnsToWater(Level level, Collection<BlockPos> cells, boolean iceMelts) {
+        Set<BlockPos> water = new HashSet<>();
+        Set<BlockPos> earlier = new HashSet<>();
+        for (BlockPos pos : cells) {
+            if (level.isLoaded(pos) && turnsToWater(level, pos, iceMelts, earlier, water)) {
+                water.add(pos);
+            }
+            earlier.add(pos);
+        }
+        return water;
+    }
+
+    private static boolean turnsToWater(Level level, BlockPos pos, boolean iceMelts, Set<BlockPos> earlier, Set<BlockPos> water) {
         if (level.getFluidState(pos).is(FluidTags.WATER)) {
             return true;
         }
-        return iceMelts && level.getBlockState(pos).getBlock() instanceof IceBlock
-            && !level.environmentAttributes().getValue(EnvironmentAttributes.WATER_EVAPORATES, pos);
+        if (!iceMelts || !(level.getBlockState(pos).getBlock() instanceof IceBlock)
+            || level.environmentAttributes().getValue(EnvironmentAttributes.WATER_EVAPORATES, pos)) {
+            return false;
+        }
+        BlockPos below = pos.below();
+        if (earlier.contains(below)) {
+            return water.contains(below);
+        }
+        BlockState under = level.getBlockState(below);
+        return under.blocksMotion() || under.liquid();
     }
 
     public static @Nullable Problem checkSurroundings(Level level, Collection<BlockPos> cells, Rules rules) {
         Set<BlockPos> mined = new HashSet<>(cells);
+        Set<BlockPos> water = rules.waterCheck() ? turnsToWater(level, cells, rules.iceMelts()) : Set.of();
         for (BlockPos pos : cells) {
             BlockPos above = pos.above();
             if (!mined.contains(above)) {
@@ -183,7 +204,7 @@ public final class BlockMiner {
             if (!rules.lavaCheck() && !rules.waterCheck()) {
                 continue;
             }
-            if (rules.waterCheck() && level.isLoaded(pos) && waterWhenMined(level, pos, rules.iceMelts())) {
+            if (water.contains(pos)) {
                 return new Problem(Refusal.WATER, pos.immutable(), level.getBlockState(pos));
             }
             for (Direction direction : Direction.values()) {

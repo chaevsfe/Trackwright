@@ -293,8 +293,9 @@ public record BorePlan(
 
     private static int waterNext(Level level, Set<BlockPos> mined, boolean iceMelts) {
         int touching = 0;
+        Set<BlockPos> water = BlockMiner.turnsToWater(level, mined, iceMelts);
         for (BlockPos cell : mined) {
-            if (level.isLoaded(cell) && BlockMiner.waterWhenMined(level, cell, iceMelts)) {
+            if (water.contains(cell)) {
                 touching++;
                 continue;
             }
