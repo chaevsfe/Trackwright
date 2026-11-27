@@ -187,10 +187,12 @@ public record BorePlan(
         }
         Held held = holdUp(level, all, side, clearing, kept, track, bodyMined, band);
         guessed |= held.guessed();
-        for (List<BlockPos> column : falling.columns()) {
-            if (!all.contains(column.getFirst().below()) || !all.containsAll(column)) {
-                column.forEach(all::remove);
-                band.removeAll(column);
+        List<Column> dropped = new ArrayList<>(falling.refused());
+        for (Column column : falling.columns()) {
+            if (!all.contains(column.base()) || !all.containsAll(column.cells())) {
+                column.cells().forEach(all::remove);
+                band.removeAll(column.cells());
+                dropped.add(column);
             }
         }
         int left = creative ? -1 : BlockMiner.usesLeft(tool);
@@ -213,42 +215,82 @@ public record BorePlan(
             problem = held.problem();
         }
         if (problem == null) {
+            problem = fallsThrough(level, all, dropped);
+        }
+        if (problem == null) {
             problem = BlockMiner.checkSurroundings(level, all, rules);
         }
         return new BorePlan(new ArrayList<>(all), track, bodyMined, band, profile, wear, left, creative, problem, guessed, kept,
             waterNext(level, all, rules.iceMelts()));
     }
 
-    private record Falling(List<List<BlockPos>> columns, @Nullable BlockPos unloaded) {
+    private record Falling(List<Column> columns, List<Column> refused, @Nullable BlockPos unloaded) {
+    }
+
+    private record Column(BlockPos base, List<BlockPos> cells) {
+    }
+
+    private static final class Shape {
+        private final BlockPos base;
+        private final List<BlockPos> cells = new ArrayList<>();
+        private final List<BlockPos> caps = new ArrayList<>();
+        private BlockPos top;
+        private boolean waiting;
+
+        private Shape(BlockPos base) {
+            this.base = base;
+            this.top = base.above();
+        }
     }
 
     private static Falling fallingColumns(Level level, Set<BlockPos> all, List<BlockPos> band, int cap) {
         if (cap <= 0) {
-            return new Falling(List.of(), null);
+            return new Falling(List.of(), List.of(), null);
         }
-        List<List<BlockPos>> columns = new ArrayList<>();
+        Set<BlockPos> gone = new HashSet<>(all);
+        MinedView view = new MinedView(level, gone);
+        List<Shape> shapes = new ArrayList<>();
+        for (BlockPos cell : all) {
+            if (!all.contains(cell.above())) {
+                Shape shape = new Shape(cell);
+                grow(level, all, gone, view, shape, cap);
+                shapes.add(shape);
+            }
+        }
+        boolean grew = true;
+        while (grew) {
+            grew = false;
+            for (Shape shape : shapes) {
+                if (shape.waiting && grow(level, all, gone, view, shape, cap)) {
+                    grew = true;
+                }
+            }
+        }
+        List<Column> columns = new ArrayList<>();
+        List<Column> refused = new ArrayList<>();
         BlockPos unloaded = null;
         int added = 0;
-        for (BlockPos cell : List.copyOf(all)) {
-            BlockPos pos = cell.above();
-            if (all.contains(pos)) {
+        for (Shape shape : shapes) {
+            if (shape.cells.isEmpty()) {
                 continue;
             }
-            List<BlockPos> column = new ArrayList<>();
-            while (column.size() <= cap && level.isLoaded(pos) && !all.contains(pos) && level.getBlockState(pos).getBlock() instanceof Fallable) {
-                column.add(pos);
-                pos = pos.above();
-            }
-            if (column.isEmpty() || column.size() > cap || added + column.size() > FALLING_TOTAL) {
+            Column column = new Column(shape.base, List.copyOf(shape.cells));
+            int size = shape.cells.size();
+            if (size > cap || shape.caps.size() > cap || added + size > FALLING_TOTAL) {
+                refused.add(column);
                 continue;
             }
             List<BlockPos> around = new ArrayList<>();
-            around.add(pos);
-            for (BlockPos part : column) {
-                for (Direction direction : Direction.Plane.HORIZONTAL) {
-                    BlockPos next = part.relative(direction);
-                    if (!all.contains(next)) {
-                        around.add(next);
+            around.add(shape.top);
+            around.addAll(shape.caps);
+            int above = around.size();
+            for (List<BlockPos> part : List.of(shape.cells, shape.caps)) {
+                for (BlockPos pos : part) {
+                    for (Direction direction : Direction.Plane.HORIZONTAL) {
+                        BlockPos next = pos.relative(direction);
+                        if (!gone.contains(next)) {
+                            around.add(next);
+                        }
                     }
                 }
             }
@@ -261,27 +303,51 @@ public record BorePlan(
                         missing = next.immutable();
                     }
                 } else {
-                    open = open(level, next, i > 0, all, column);
+                    open = open(level, view, next, i >= above);
                 }
             }
             if (open) {
+                refused.add(column);
                 continue;
             }
             if (missing != null) {
                 if (unloaded == null) {
                     unloaded = missing;
                 }
+                refused.add(column);
                 continue;
             }
-            all.addAll(column);
-            band.addAll(column);
+            all.addAll(shape.cells);
+            band.addAll(shape.cells);
             columns.add(column);
-            added += column.size();
+            added += size;
         }
-        return new Falling(columns, unloaded);
+        return new Falling(columns, refused, unloaded);
     }
 
-    private static boolean open(Level level, BlockPos pos, boolean beside, Set<BlockPos> all, List<BlockPos> column) {
+    private static boolean grow(Level level, Set<BlockPos> plan, Set<BlockPos> gone, MinedView view, Shape shape, int cap) {
+        boolean grew = false;
+        shape.waiting = false;
+        BlockPos pos = shape.top;
+        while (shape.cells.size() <= cap && shape.caps.size() <= cap && level.isLoaded(pos) && !plan.contains(pos)) {
+            BlockState state = level.getBlockState(pos);
+            if (state.getBlock() instanceof Fallable) {
+                shape.cells.add(pos);
+            } else if (!state.isAir() && !state.canSurvive(view, pos)) {
+                shape.caps.add(pos);
+            } else {
+                shape.waiting = !state.isAir();
+                break;
+            }
+            gone.add(pos);
+            grew = true;
+            pos = pos.above();
+        }
+        shape.top = pos;
+        return grew;
+    }
+
+    private static boolean open(Level level, MinedView view, BlockPos pos, boolean beside) {
         if (!level.getFluidState(pos).isEmpty() || level.canSeeSky(pos)) {
             return true;
         }
@@ -293,12 +359,17 @@ public record BorePlan(
             return true;
         }
         BlockState state = level.getBlockState(under);
-        if (FallingBlock.isFree(state)) {
-            return true;
+        return FallingBlock.isFree(state) || !state.canSurvive(view, under);
+    }
+
+    private static BlockMiner.@Nullable Problem fallsThrough(Level level, Set<BlockPos> all, List<Column> dropped) {
+        for (Column column : dropped) {
+            BlockPos lowest = column.cells().getFirst();
+            if (!lowest.equals(column.base().above()) && all.contains(column.base())) {
+                return new BlockMiner.Problem(BlockMiner.Refusal.FALLING, lowest, level.getBlockState(lowest));
+            }
         }
-        Set<BlockPos> mined = new HashSet<>(all);
-        mined.addAll(column);
-        return !state.canSurvive(new MinedView(level, mined), under);
+        return null;
     }
 
     private static int waterNext(Level level, Set<BlockPos> mined, boolean iceMelts) {
