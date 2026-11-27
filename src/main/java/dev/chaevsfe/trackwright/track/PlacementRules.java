@@ -133,7 +133,8 @@ public final class PlacementRules {
             if (BridgeConversion.existing(level, pos1, pos2) != null) {
                 profile = new BoreProfile(0, 0, profile.up());
             }
-            BoreBand.Line seeds = new BoreBand.Builder().cell(pos1).cells(path).cell(pos2).centre(pos1).centre(pos2).build();
+            BoreBand.Line seeds = new BoreBand.Builder().cell(pos1).cells(path).cell(pos2).centre(pos1).centre(pos2).anchor(pos1, axis1.scale(-1))
+                .anchor(pos2, axis1).build();
             BorePlan plan = BorePlan.of(level, player, path, new HashSet<>(blocked), Set.of(), seeds, profile, scan.unloaded, scan.unseen, settings);
             return new Straight(false, scan.unseen, blocked, plan, access);
         }
@@ -245,14 +246,14 @@ public final class PlacementRules {
                 return null;
             }
             Gap gap = Gap.of(endScan.blocked, ends.starts());
-            if (access == BoreAccess.NO_TOOL && !boreCouldClear(level, player, info, ends, pos1, pos2, endScan, settings)) {
+            if (access == BoreAccess.NO_TOOL && !boreCouldClear(level, player, info, ends, pos1, pos2, axis1, axis2, endScan, settings)) {
                 access = BoreAccess.NONE;
             }
             extension.trackwright$setBoreAccess(access);
             extension.trackwright$setGap(gap);
             return gap.start() ? Messages.GAP_START : Messages.GAP;
         }
-        Route route = route(level, info, ends, pos1, pos2, endScan);
+        Route route = route(level, info, ends, pos1, pos2, axis1, axis2, endScan);
         if (route.unseen()) {
             extension.trackwright$setGuessed(true);
         }
@@ -274,7 +275,8 @@ public final class PlacementRules {
                          boolean unseen, boolean bodyClear) {
     }
 
-    private static Route route(Level level, PlacementInfo info, PathCells.Ends ends, BlockPos pos1, BlockPos pos2, PathScan endScan) {
+    private static Route route(Level level, PlacementInfo info, PathCells.Ends ends, BlockPos pos1, BlockPos pos2, Vec3 axis1, Vec3 axis2,
+                               PathScan endScan) {
         PathCells.Body body = PathCells.Body.NONE;
         if (info.curve != null) {
             Set<BlockPos> excluded = new HashSet<>(ends.first());
@@ -310,16 +312,17 @@ public final class PlacementRules {
             line.curve(curve, body.cells());
         }
         line.centre(pos2);
+        line.anchor(pos1, axis1.scale(-1)).anchor(pos2, axis2.scale(-1));
         BoreBand.Line seeds = line.build();
         return new Route(path, blocked, bodyCells, seeds, unloaded, endScan.unseen || bodyScan.unseen, bodyScan.blocked.isEmpty());
     }
 
-    private static boolean boreCouldClear(Level level, Player player, PlacementInfo info, PathCells.Ends ends, BlockPos pos1, BlockPos pos2,
-                                          PathScan endScan, TrackwrightSettings settings) {
+    private static boolean boreCouldClear(Level level, Player player, PlacementInfo info, PathCells.Ends ends, BlockPos pos1, BlockPos pos2, Vec3 axis1,
+                                          Vec3 axis2, PathScan endScan, TrackwrightSettings settings) {
         if (endScan.unseen || endScan.unloaded != null) {
             return false;
         }
-        Route route = route(level, info, ends, pos1, pos2, endScan);
+        Route route = route(level, info, ends, pos1, pos2, axis1, axis2, endScan);
         if (route.unseen() || route.unloaded() != null) {
             return false;
         }

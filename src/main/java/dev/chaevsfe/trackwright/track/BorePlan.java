@@ -87,8 +87,8 @@ public record BorePlan(
         BlockMiner.Rules rules = new BlockMiner.Rules(settings.boreLavaCheck(), settings.boreMaxHardness(), settings.boreWaterCheck(),
             BlockMiner.iceMelts(tool, creative));
         Map<BlockPos, List<BlockPos>> sides = BoreBand.sides(line, profile);
-        Map<BlockPos, Integer> raised = slopeRows && line.curve() != null && profile.up() >= SlopeClearance.MIN_UP
-            ? SlopeClearance.extraRows(line.curve(), sides, line.curveCells(), profile.up()) : Map.of();
+        SlopeEnds.Reach reach = slopeRows && profile.up() >= SlopeClearance.MIN_UP ? SlopeEnds.reach(level, line, sides, profile) : SlopeEnds.Reach.NONE;
+        Map<BlockPos, Integer> raised = reach.rows();
         Set<BlockPos> onPath = new HashSet<>(path);
         onPath.addAll(line.cells());
         Set<BlockPos> all = new LinkedHashSet<>();
@@ -97,7 +97,7 @@ public record BorePlan(
         List<BlockPos> band = new ArrayList<>();
         BlockMiner.Problem problem = unloaded == null ? null
             : new BlockMiner.Problem(BlockMiner.Refusal.NOT_LOADED, unloaded.immutable(), Blocks.AIR.defaultBlockState());
-        boolean guessed = unseen;
+        boolean guessed = unseen || reach.guessed();
         Map<BlockPos, List<BlockPos>> beds = new HashMap<>();
         List<BlockPos> loose = new ArrayList<>();
         Set<BlockPos> seeds = new HashSet<>(line.cells());
@@ -115,8 +115,9 @@ public record BorePlan(
         }
         Set<BlockPos> blockedPath = new HashSet<>(path);
         blockedPath.retainAll(blocked);
-        for (Map.Entry<BlockPos, List<BlockPos>> entry : sides.entrySet()) {
+        for (Map.Entry<BlockPos, List<BlockPos>> entry : reach.band(sides).entrySet()) {
             BlockPos seed = entry.getKey();
+            boolean beyond = reach.beyond().containsKey(seed);
             List<BlockPos> lineCells = new ArrayList<>();
             lineCells.add(seed);
             lineCells.addAll(beds.getOrDefault(seed, List.of()));
@@ -126,11 +127,13 @@ public record BorePlan(
                 }
             }
             List<BlockPos> columns = new ArrayList<>();
-            columns.add(seed);
+            if (!beyond) {
+                columns.add(seed);
+            }
             columns.addAll(entry.getValue());
             int up = profile.up() + raised.getOrDefault(seed, 0);
             for (BlockPos column : columns) {
-                for (int h = column.equals(seed) ? 1 : 0; h <= up; h++) {
+                for (int h = beyond ? profile.up() + 1 : column.equals(seed) ? 1 : 0; h <= up; h++) {
                     BlockPos pos = column.above(h);
                     if (onPath.contains(pos) || all.contains(pos)) {
                         continue;
@@ -144,11 +147,11 @@ public record BorePlan(
                         continue;
                     }
                     BlockState state = level.getBlockState(pos);
-                    if (BlockMiner.needsMining(state) && (clearing || column.equals(seed) || !standsBeside(level, pos, state))) {
+                    if (BlockMiner.needsMining(state) && (clearing || column.equals(seed) && !beyond || !standsBeside(level, pos, state))) {
                         BlockPos cell = pos.immutable();
                         band.add(cell);
                         all.add(cell);
-                        if (!column.equals(seed)) {
+                        if (!column.equals(seed) || beyond) {
                             side.add(cell);
                         }
                     }
