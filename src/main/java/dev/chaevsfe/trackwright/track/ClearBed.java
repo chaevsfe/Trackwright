@@ -227,11 +227,11 @@ public final class ClearBed {
             return;
         }
         BlockMiner.Problem permission = BlockMiner.checkPermission(level, player, bore.cells(), InteractionHand.MAIN_HAND);
-        if (permission != null && settings.boreSlopeClearance()) {
+        if (permission != null && settings.boreSlopeClearance() && permission.refusal() == BlockMiner.Refusal.PROTECTED && player.mayBuild()) {
             ClearBedPlan flat = ClearBedPlan.of(level, track.getBlockPos(), connection, player.getMainHandItem(), player.isCreative(), profile, settings,
                 false);
             BorePlan flatBore = flat.bore();
-            if (flatBore.problem() == null && !flatBore.cells().isEmpty()
+            if (flatBore.problem() == null && !flatBore.cells().isEmpty() && !flatBore.cells().contains(permission.pos())
                 && BlockMiner.checkPermission(level, player, flatBore.cells(), InteractionHand.MAIN_HAND) == null) {
                 plan = flat;
                 bore = flatBore;
