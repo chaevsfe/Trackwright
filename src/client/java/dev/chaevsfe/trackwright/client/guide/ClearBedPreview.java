@@ -60,7 +60,8 @@ public final class ClearBedPreview {
     public record Target(BlockPos track, BlockPos target, BezierConnection connection, Vec3 aim, Vec3 tangent) {
     }
 
-    private record PlanKey(BlockPos track, BlockPos target, BezierConnection connection, BoreProfile profile, Item tool, int damage, boolean creative) {
+    private record PlanKey(BlockPos track, BlockPos target, BezierConnection connection, BoreProfile profile, Item tool, int damage, boolean creative,
+                           boolean iceMelts) {
     }
 
     private ClearBedPreview() {
@@ -145,7 +146,8 @@ public final class ClearBedPreview {
             return;
         }
         BoreProfile profile = profile(player, target, settings);
-        PlanKey key = new PlanKey(target.track(), target.target(), target.connection(), profile, tool.getItem(), tool.getDamageValue(), player.isCreative());
+        PlanKey key = new PlanKey(target.track(), target.target(), target.connection(), profile, tool.getItem(), tool.getDamageValue(), player.isCreative(),
+            BlockMiner.iceMelts(tool, player.isCreative()));
         ClearBedPlan current = plan;
         if (current == null || !key.equals(planKey) || ++age >= REPLAN_TICKS) {
             current = ClearBedPlan.of(mc.level, target.track(), target.connection(), tool, player.isCreative(), profile, settings);
