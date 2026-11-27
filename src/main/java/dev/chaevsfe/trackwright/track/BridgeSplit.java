@@ -322,7 +322,7 @@ public final class BridgeSplit {
         }
     }
 
-    private static void resync(Player player, ItemStack held) {
+    static void resync(Player player, ItemStack held) {
         Inventory inventory = player.getInventory();
         for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
             if (inventory.getItem(slot) != held) {

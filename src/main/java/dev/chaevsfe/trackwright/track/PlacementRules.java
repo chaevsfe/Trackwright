@@ -1,5 +1,6 @@
 package dev.chaevsfe.trackwright.track;
 
+import com.zurrtum.create.api.entity.FakePlayerHandler;
 import com.zurrtum.create.content.kinetics.deployer.DeployerPlayer;
 import com.zurrtum.create.content.trains.track.BezierConnection;
 import com.zurrtum.create.content.trains.track.ITrackBlock;
@@ -422,8 +423,13 @@ public final class PlacementRules {
         if (decision.state() != null) {
             return decision.state();
         }
-        if (context.getPlayer() instanceof ServerPlayer player && decision.refusal() != null) {
-            player.sendOverlayMessage(decision.refusal());
+        if (context.getPlayer() instanceof ServerPlayer player) {
+            if (decision.refusal() != null) {
+                player.sendOverlayMessage(decision.refusal());
+            }
+            if (!(player instanceof DeployerPlayer) && !FakePlayerHandler.has(player)) {
+                BridgeSplit.resync(player, context.getItemInHand());
+            }
         }
         return null;
     }
