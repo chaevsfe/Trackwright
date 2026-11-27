@@ -13,6 +13,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Fallable;
+import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jspecify.annotations.Nullable;
 
@@ -260,7 +261,7 @@ public record BorePlan(
                         missing = next.immutable();
                     }
                 } else {
-                    open = open(level, next, i > 0);
+                    open = open(level, next, i > 0, all, column);
                 }
             }
             if (open) {
@@ -280,7 +281,7 @@ public record BorePlan(
         return new Falling(columns, unloaded);
     }
 
-    private static boolean open(Level level, BlockPos pos, boolean beside) {
+    private static boolean open(Level level, BlockPos pos, boolean beside, Set<BlockPos> all, List<BlockPos> column) {
         if (!level.getFluidState(pos).isEmpty() || level.canSeeSky(pos)) {
             return true;
         }
@@ -288,7 +289,16 @@ public record BorePlan(
             return false;
         }
         BlockPos under = pos.below();
-        return !level.isLoaded(under) || !level.getBlockState(under).isFaceSturdy(level, under, Direction.UP);
+        if (!level.isLoaded(under)) {
+            return true;
+        }
+        BlockState state = level.getBlockState(under);
+        if (FallingBlock.isFree(state)) {
+            return true;
+        }
+        Set<BlockPos> mined = new HashSet<>(all);
+        mined.addAll(column);
+        return !state.canSurvive(new MinedView(level, mined), under);
     }
 
     private static int waterNext(Level level, Set<BlockPos> mined, boolean iceMelts) {
