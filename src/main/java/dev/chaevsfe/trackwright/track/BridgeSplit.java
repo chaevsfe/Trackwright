@@ -63,16 +63,17 @@ public final class BridgeSplit {
         }
     }
 
-    private record Pending(Level level, BlockPos pos, Player player, ItemStack held, long time, Thread thread, Plan plan) {
+    private record Pending(Level level, BlockPos pos, Player player, ItemStack held, long time, Thread thread, BlockState state, Plan plan) {
     }
 
     private record Resend(ServerLevel level, BlockPos pos) {
     }
 
+    public static void forget() {
+        pending = null;
+    }
+
     public static Decision decide(Level level, BlockState state, BlockPlaceContext context, StraightConnections.Line line) {
-        if (!level.isClientSide()) {
-            pending = null;
-        }
         TrackwrightSettings settings = Sides.forLevel(level);
         Player player = context.getPlayer();
         ItemStack held = context.getItemInHand();
@@ -112,10 +113,11 @@ public final class BridgeSplit {
                 return refuse(cost);
             }
         }
+        BlockState decided = state.setValue(TrackBlock.HAS_BE, plan.keepsEntity());
         if (!level.isClientSide()) {
-            pending = new Pending(level, pos, player, held, level.getGameTime(), Thread.currentThread(), plan);
+            pending = new Pending(level, pos, player, held, level.getGameTime(), Thread.currentThread(), decided, plan);
         }
-        return new Decision(state.setValue(TrackBlock.HAS_BE, plan.keepsEntity()), null);
+        return new Decision(decided, null);
     }
 
     public static void used(UseOnContext context, InteractionResult result) {
@@ -131,8 +133,7 @@ public final class BridgeSplit {
         if (!result.consumesAction() || current.level() != level || context.getPlayer() != current.player() || current.time() != level.getGameTime()) {
             return;
         }
-        BlockState state = level.getBlockState(current.pos());
-        if (!(state.getBlock() instanceof TrackBlock) || state.getValue(TrackBlock.HAS_BE) != current.plan().keepsEntity()) {
+        if (level.getBlockState(current.pos()) != current.state()) {
             return;
         }
         split(level, current.pos(), current.plan(), current.player(), current.held());
