@@ -1,5 +1,7 @@
 package dev.chaevsfe.trackwright.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import dev.chaevsfe.trackwright.track.BridgeSplit;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
@@ -11,6 +13,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(ItemStack.class)
 public abstract class ItemStackMixin {
+    @WrapMethod(method = "useOn")
+    private InteractionResult trackwright$trackUse(UseOnContext context, Operation<InteractionResult> original) {
+        BridgeSplit.enter(context);
+        try {
+            return original.call(context);
+        } finally {
+            BridgeSplit.leave();
+        }
+    }
+
     @Inject(method = "useOn", at = @At("RETURN"))
     private void trackwright$splitAfterPlace(UseOnContext context, CallbackInfoReturnable<InteractionResult> cir) {
         BridgeSplit.used(context, cir.getReturnValue());

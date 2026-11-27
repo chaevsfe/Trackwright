@@ -32,6 +32,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 import java.lang.reflect.Method;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -45,6 +46,7 @@ public final class BridgeSplit {
     private static final String ALTERNATE_SET = "setAlternate";
 
     private static final List<Resend> RESENDS = new ArrayList<>();
+    private static final ThreadLocal<ArrayDeque<ItemStack>> USES = ThreadLocal.withInitial(ArrayDeque::new);
     private static @Nullable Pending pending;
 
     private BridgeSplit() {
@@ -73,12 +75,20 @@ public final class BridgeSplit {
         pending = null;
     }
 
+    public static void enter(UseOnContext context) {
+        USES.get().push(context.getItemInHand());
+    }
+
+    public static void leave() {
+        USES.get().poll();
+    }
+
     public static Decision decide(Level level, BlockState state, BlockPlaceContext context, StraightConnections.Line line) {
         TrackwrightSettings settings = Sides.forLevel(level);
         Player player = context.getPlayer();
         ItemStack held = context.getItemInHand();
         if (settings == null || !settings.straightThroughBlocks() || player == null || player instanceof DeployerFakePlayer
-            || !level.isClientSide() && !level.captureBlockSnapshots || held.has(AllDataComponents.TRACK_CONNECTING_FROM)
+            || !level.isClientSide() && USES.get().peek() != held || held.has(AllDataComponents.TRACK_CONNECTING_FROM)
             || !(state.getBlock() instanceof TrackBlock track)) {
             return refuse(Messages.OVERLAPS_STRAIGHT);
         }
