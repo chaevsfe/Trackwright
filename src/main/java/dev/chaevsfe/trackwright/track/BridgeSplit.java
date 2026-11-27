@@ -94,6 +94,9 @@ public final class BridgeSplit {
         if (conversion != null) {
             return refuse(conversion);
         }
+        if (BlockMiner.symmetryWandInHotbar(player)) {
+            return refuse(Messages.BORE_SYMMETRY);
+        }
         if (level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
             BlockMiner.Problem problem = BlockMiner.checkPermission(serverLevel, serverPlayer, List.of(bridge.a(), bridge.b()), InteractionHand.MAIN_HAND,
                 false);
