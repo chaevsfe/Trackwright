@@ -14,6 +14,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -28,11 +29,48 @@ public final class SlopeEnds {
     private static final double PARALLEL = 0.999;
     private static final double GRID = 0.02;
 
-    public record Reach(Map<BlockPos, Integer> rows, Map<BlockPos, List<BlockPos>> beyond, boolean guessed) {
-        public static final Reach NONE = new Reach(Map.of(), Map.of(), false);
+    public record Reach(Map<BlockPos, Integer> rows, Map<BlockPos, List<BlockPos>> beyond, Map<BlockPos, Integer> ends, boolean guessed) {
+        public static final int FIRST = 1;
+        public static final int SECOND = 2;
+        public static final int BOTH = FIRST | SECOND;
+        public static final Reach NONE = new Reach(Map.of(), Map.of(), Map.of(), false);
 
-        public Reach withoutBeyond() {
-            return beyond.isEmpty() ? this : new Reach(rows, Map.of(), guessed);
+        public int present() {
+            int present = 0;
+            for (int end : ends.values()) {
+                present |= end;
+            }
+            return present;
+        }
+
+        public int end(BlockPos seed) {
+            return ends.getOrDefault(seed, 0);
+        }
+
+        public Reach keep(int kept) {
+            if ((present() & ~kept) == 0) {
+                return this;
+            }
+            Map<BlockPos, Integer> keptRows = new HashMap<>();
+            rows.forEach((seed, count) -> {
+                Integer end = ends.get(seed);
+                if (end == null || (end & kept) != 0) {
+                    keptRows.put(seed, count);
+                }
+            });
+            Map<BlockPos, List<BlockPos>> keptBeyond = new LinkedHashMap<>();
+            beyond.forEach((seed, columns) -> {
+                if ((ends.getOrDefault(seed, 0) & kept) != 0) {
+                    keptBeyond.put(seed, columns);
+                }
+            });
+            Map<BlockPos, Integer> keptEnds = new HashMap<>();
+            ends.forEach((seed, end) -> {
+                if ((end & kept) != 0) {
+                    keptEnds.put(seed, end);
+                }
+            });
+            return new Reach(keptRows, keptBeyond, keptEnds, guessed);
         }
 
         public Map<BlockPos, List<BlockPos>> band(Map<BlockPos, List<BlockPos>> sides) {
@@ -69,7 +107,8 @@ public final class SlopeEnds {
         List<BoreBand.Anchor> anchors = line.anchors();
         if (anchors.size() != 2) {
             return curve == null ? Reach.NONE
-                : new Reach(SlopeClearance.extraRows(curve, List.of(), sides, line.curveCells(), List.of(), List.of(), profile.up()), Map.of(), false);
+                : new Reach(SlopeClearance.extraRows(curve, List.of(), sides, line.curveCells(), List.of(), List.of(), profile.up()), Map.of(), Map.of(),
+                    false);
         }
         BoreBand.Anchor first = anchors.get(0);
         BoreBand.Anchor second = anchors.get(1);
@@ -83,9 +122,9 @@ public final class SlopeEnds {
         boolean unseen = before.unseen || after.unseen;
         boolean slope = curve != null && Math.abs(curve.starts.getFirst().y - curve.starts.getSecond().y) > FLAT || climbs(before) || climbs(after);
         if (!slope) {
-            return curve == null ? new Reach(Map.of(), Map.of(), unseen)
+            return curve == null ? new Reach(Map.of(), Map.of(), Map.of(), unseen)
                 : new Reach(SlopeClearance.extraRows(curve, List.of(), sides, line.curveCells(), List.of(), List.of(), profile.up()), Map.of(),
-                    unseen);
+                    Map.of(), unseen);
         }
         Set<Long> taken = new HashSet<>();
         for (Map.Entry<BlockPos, List<BlockPos>> entry : sides.entrySet()) {
@@ -95,8 +134,9 @@ public final class SlopeEnds {
             }
         }
         Map<BlockPos, List<BlockPos>> beside = new LinkedHashMap<>();
-        band(beside, taken, before, first.pos(), profile);
-        band(beside, taken, after, second.pos(), profile);
+        Map<BlockPos, Integer> sideOf = new HashMap<>();
+        band(beside, sideOf, taken, before, first.pos(), profile, Reach.FIRST);
+        band(beside, sideOf, taken, after, second.pos(), profile, Reach.SECOND);
         Map<BlockPos, List<BlockPos>> columns = new LinkedHashMap<>(sides);
         beside.forEach(columns::putIfAbsent);
         List<List<Vec3>> backs = new ArrayList<>();
@@ -116,6 +156,7 @@ public final class SlopeEnds {
         List<Vec3> straight = curve == null ? List.of(rail(level, first.pos(), first.outward()), rail(level, second.pos(), second.outward())) : List.of();
         Map<BlockPos, Integer> rows = SlopeClearance.extraRows(curve, straight, columns, line.curveCells(), backs, aheads, profile.up());
         Map<BlockPos, List<BlockPos>> beyond = new LinkedHashMap<>();
+        Map<BlockPos, Integer> ends = new HashMap<>();
         for (Map.Entry<BlockPos, List<BlockPos>> entry : beside.entrySet()) {
             BlockPos seed = entry.getKey();
             if (rows.getOrDefault(seed, 0) <= 0) {
@@ -132,9 +173,24 @@ public final class SlopeEnds {
             }
             if (!open.isEmpty()) {
                 beyond.put(seed, open);
+                ends.put(seed, sideOf.get(seed));
             }
         }
-        return new Reach(rows, beyond, unseen);
+        boolean itself = curve != null ? Math.abs(curve.starts.getFirst().y - curve.starts.getSecond().y) > FLAT
+            : first.pos().getY() != second.pos().getY();
+        if (!itself) {
+            boolean back = climbs(before);
+            boolean ahead = climbs(after);
+            for (BlockPos seed : sides.keySet()) {
+                if (rows.getOrDefault(seed, 0) <= 0 || ends.containsKey(seed)) {
+                    continue;
+                }
+                int end = back && ahead ? seed.distSqr(first.pos()) <= seed.distSqr(second.pos()) ? Reach.FIRST : Reach.SECOND
+                    : back ? Reach.FIRST : Reach.SECOND;
+                ends.put(seed, end);
+            }
+        }
+        return new Reach(rows, beyond, ends, unseen);
     }
 
     private static Walk walk(Level level, BoreBand.Anchor anchor, BlockPos other) {
@@ -235,7 +291,8 @@ public final class SlopeEnds {
         return new Piece(points, cells, climbs, connection.getLength());
     }
 
-    private static void band(Map<BlockPos, List<BlockPos>> beside, Set<Long> taken, Walk walk, BlockPos end, BoreProfile profile) {
+    private static void band(Map<BlockPos, List<BlockPos>> beside, Map<BlockPos, Integer> sideOf, Set<Long> taken, Walk walk, BlockPos end,
+                             BoreProfile profile, int which) {
         for (List<Piece> route : walk.routes) {
             BoreBand.Builder builder = new BoreBand.Builder().centre(end);
             boolean any = false;
@@ -264,6 +321,7 @@ public final class SlopeEnds {
                     }
                 }
                 beside.put(seed, kept);
+                sideOf.put(seed, which);
             }
         }
     }
