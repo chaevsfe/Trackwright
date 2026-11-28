@@ -67,7 +67,7 @@ public final class BridgeSplit {
         }
     }
 
-    private record Pending(Level level, BlockPos pos, Player player, ItemStack held, long time, Thread thread, BlockState state, Plan plan) {
+    private record Pending(Level level, BlockPos pos, Player player, ItemStack held, Item track, long time, Thread thread, BlockState state, Plan plan) {
     }
 
     private record Resend(ServerLevel level, BlockPos pos) {
@@ -128,7 +128,7 @@ public final class BridgeSplit {
         }
         BlockState decided = state.setValue(TrackBlock.HAS_BE, plan.keepsEntity());
         if (!level.isClientSide()) {
-            pending = new Pending(level, pos, player, held, level.getGameTime(), Thread.currentThread(), decided, plan);
+            pending = new Pending(level, pos, player, held, held.getItem(), level.getGameTime(), Thread.currentThread(), decided, plan);
         }
         return new Decision(decided, null);
     }
@@ -150,10 +150,10 @@ public final class BridgeSplit {
         if (level.getBlockState(current.pos()) != current.state()) {
             return;
         }
-        split(level, current.pos(), current.plan(), current.player(), current.held());
+        split(level, current.pos(), current.plan(), current.player(), current.held(), current.track());
     }
 
-    private static void split(Level level, BlockPos pos, Plan plan, Player player, ItemStack stack) {
+    private static void split(Level level, BlockPos pos, Plan plan, Player player, ItemStack stack, Item track) {
         Bridge bridge = plan.bridge();
         if (!(level.getBlockEntity(bridge.a()) instanceof TrackBlockEntity a) || !(level.getBlockEntity(bridge.b()) instanceof TrackBlockEntity b)) {
             return;
@@ -188,7 +188,7 @@ public final class BridgeSplit {
             }
         }
         if (!player.isCreative()) {
-            settle(player, stack, plan);
+            settle(player, stack, track, plan);
         }
         if (middle != null && level instanceof ServerLevel serverLevel) {
             RESENDS.add(new Resend(serverLevel, pos.immutable()));
@@ -305,8 +305,8 @@ public final class BridgeSplit {
         return null;
     }
 
-    private static void settle(Player player, ItemStack held, Plan plan) {
-        adjust(player, held, held.getItem(), plan.tracks());
+    private static void settle(Player player, ItemStack held, Item track, Plan plan) {
+        adjust(player, held, track, plan.tracks());
         adjust(player, held, AllBlocks.METAL_GIRDER.asItem(), plan.girders());
         if (plan.casing() != null) {
             adjust(player, held, plan.casing().asItem(), plan.casings());
