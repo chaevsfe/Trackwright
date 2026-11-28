@@ -347,6 +347,7 @@ public final class BridgeSplit {
         for (int slot = 0; slot < inventory.items.size() && !rest.isEmpty(); slot++) {
             if (inventory.items.get(slot).isEmpty()) {
                 inventory.items.set(slot, rest.split(Math.min(rest.getCount(), rest.getMaxStackSize())));
+                resync(player, inventory.items.get(slot));
             }
         }
         while (!rest.isEmpty()) {
