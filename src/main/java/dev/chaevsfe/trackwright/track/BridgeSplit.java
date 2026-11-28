@@ -49,7 +49,7 @@ public final class BridgeSplit {
 
     private static final List<Resend> RESENDS = new ArrayList<>();
     private static final ThreadLocal<ArrayDeque<ItemStack>> USES = ThreadLocal.withInitial(ArrayDeque::new);
-    private static @Nullable Pending pending;
+    private static final List<Pending> PENDING = new ArrayList<>();
 
     private BridgeSplit() {
     }
@@ -75,7 +75,9 @@ public final class BridgeSplit {
     }
 
     public static void forget() {
-        pending = null;
+        Thread thread = Thread.currentThread();
+        int depth = USES.get().size();
+        PENDING.removeIf(plan -> plan.thread() != thread || plan.depth() >= depth);
     }
 
     public static void enter(UseOnContext context) {
@@ -129,7 +131,8 @@ public final class BridgeSplit {
         }
         BlockState decided = state.setValue(TrackBlock.HAS_BE, plan.keepsEntity());
         if (!level.isClientSide()) {
-            pending = new Pending(level, pos, player, held, held.getItem(), level.getGameTime(), Thread.currentThread(), USES.get().size(), decided, plan);
+            PENDING.add(new Pending(level, pos, player, held, held.getItem(), level.getGameTime(), Thread.currentThread(), USES.get().size(), decided,
+                plan));
         }
         return new Decision(decided, null);
     }
@@ -139,12 +142,17 @@ public final class BridgeSplit {
         if (level.isClientSide()) {
             return;
         }
-        Pending current = pending;
-        if (current == null || current.thread() != Thread.currentThread() || context.getItemInHand() != current.held()
-            || USES.get().size() != current.depth()) {
+        Pending current = null;
+        for (Pending plan : PENDING) {
+            if (plan.thread() == Thread.currentThread() && context.getItemInHand() == plan.held() && USES.get().size() == plan.depth()) {
+                current = plan;
+                break;
+            }
+        }
+        if (current == null) {
             return;
         }
-        pending = null;
+        PENDING.remove(current);
         if (!result.consumesAction() || current.level() != level || context.getPlayer() != current.player() || current.time() != level.getGameTime()) {
             return;
         }
@@ -213,7 +221,7 @@ public final class BridgeSplit {
 
     public static void clear() {
         RESENDS.clear();
-        pending = null;
+        PENDING.clear();
     }
 
     private static void join(TrackBlockEntity from, TrackBlockEntity to, BezierConnection piece, Plan plan) {
