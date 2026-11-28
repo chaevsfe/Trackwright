@@ -229,6 +229,9 @@ public record BorePlan(
                         continue;
                     }
                     boolean flatEnd = end != 0 && h > profile.up();
+                    if (flatEnd && opensAbove(level, pos.above(), onPath, all)) {
+                        break;
+                    }
                     BlockState state = level.getBlockState(pos);
                     if (BlockMiner.needsMining(state) && (clearing || column.equals(seed) && !beyond || !standsBeside(level, pos, state))) {
                         BlockPos cell = pos.immutable();
@@ -318,6 +321,10 @@ public record BorePlan(
         ends.keySet().retainAll(all);
         return new BorePlan(new ArrayList<>(all), track, bodyMined, band, profile, wear, left, creative, problem, guessed, kept,
             waterNext(level, all, rules.iceMelts()), rows, ends, input);
+    }
+
+    private static boolean opensAbove(Level level, BlockPos above, Set<BlockPos> onPath, Set<BlockPos> all) {
+        return level.isLoaded(above) && !onPath.contains(above) && !all.contains(above) && !BlockMiner.needsMining(level.getBlockState(above));
     }
 
     private record Falling(List<Column> columns, List<Column> refused, @Nullable BlockPos unloaded) {
