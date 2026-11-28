@@ -237,14 +237,25 @@ public final class ClearBed {
         }
         BlockMiner.Problem permission = BlockMiner.checkPermission(level, player, bore.cells(), InteractionHand.MAIN_HAND);
         if (permission != null && settings.boreSlopeClearance() && permission.refusal() == BlockMiner.Refusal.PROTECTED && player.mayBuild()) {
-            ClearBedPlan flat = ClearBedPlan.of(level, track.getBlockPos(), connection, player.getMainHandItem(), player.isCreative(), profile, settings,
-                false);
-            BorePlan flatBore = flat.bore();
-            if (flatBore.problem() == null && !flatBore.cells().isEmpty() && !flatBore.cells().contains(permission.pos())
-                && BlockMiner.checkPermission(level, player, flatBore.cells(), InteractionHand.MAIN_HAND) == null) {
-                plan = flat;
-                bore = flatBore;
-                permission = null;
+            BlockPos refused = permission.pos();
+            for (BorePlan.Rows fewer : BorePlan.Rows.ALL.fewer()) {
+                ClearBedPlan retry = ClearBedPlan.of(level, track.getBlockPos(), connection, player.getMainHandItem(), player.isCreative(), profile,
+                    settings, fewer);
+                BorePlan retryBore = retry.bore();
+                if (retryBore.problem() != null || retryBore.cells().isEmpty() || retryBore.cells().contains(refused)) {
+                    continue;
+                }
+                BlockMiner.Problem again = BlockMiner.checkPermission(level, player, retryBore.cells(), InteractionHand.MAIN_HAND);
+                if (again == null) {
+                    plan = retry;
+                    bore = retryBore;
+                    permission = null;
+                    break;
+                }
+                if (again.refusal() != BlockMiner.Refusal.PROTECTED) {
+                    break;
+                }
+                refused = again.pos();
             }
         }
         if (permission != null) {

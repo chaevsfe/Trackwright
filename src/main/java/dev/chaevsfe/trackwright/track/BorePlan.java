@@ -42,6 +42,22 @@ public record BorePlan(
 ) {
     private static final int FALLING_TOTAL = 1024;
 
+    public enum Rows {
+        ALL, PLACEMENT, NONE;
+
+        public static Rows of(boolean slopeRows) {
+            return slopeRows ? ALL : NONE;
+        }
+
+        public List<Rows> fewer() {
+            return switch (this) {
+                case ALL -> List.of(PLACEMENT, NONE);
+                case PLACEMENT -> List.of(NONE);
+                case NONE -> List.of();
+            };
+        }
+    }
+
     public BorePlan {
         cells = List.copyOf(cells);
         trackCells = List.copyOf(trackCells);
@@ -78,16 +94,20 @@ public record BorePlan(
     public static BorePlan of(Level level, ItemStack tool, boolean creative, List<BlockPos> path, Set<BlockPos> blocked, Set<BlockPos> body,
                               BoreBand.Line line, BoreProfile profile, @Nullable BlockPos unloaded, boolean unseen,
                               TrackwrightSettings settings, boolean clearing) {
-        return of(level, tool, creative, path, blocked, body, line, profile, unloaded, unseen, settings, clearing, settings.boreSlopeClearance());
+        return of(level, tool, creative, path, blocked, body, line, profile, unloaded, unseen, settings, clearing, Rows.of(settings.boreSlopeClearance()));
     }
 
     public static BorePlan of(Level level, ItemStack tool, boolean creative, List<BlockPos> path, Set<BlockPos> blocked, Set<BlockPos> body,
                               BoreBand.Line line, BoreProfile profile, @Nullable BlockPos unloaded, boolean unseen,
-                              TrackwrightSettings settings, boolean clearing, boolean slopeRows) {
+                              TrackwrightSettings settings, boolean clearing, Rows rows) {
         BlockMiner.Rules rules = new BlockMiner.Rules(settings.boreLavaCheck(), settings.boreMaxHardness(), settings.boreWaterCheck(),
             BlockMiner.iceMelts(tool, creative));
         Map<BlockPos, List<BlockPos>> sides = BoreBand.sides(line, profile);
-        SlopeEnds.Reach reach = slopeRows && profile.up() >= SlopeClearance.MIN_UP ? SlopeEnds.reach(level, line, sides, profile) : SlopeEnds.Reach.NONE;
+        SlopeEnds.Reach reach = rows != Rows.NONE && profile.up() >= SlopeClearance.MIN_UP ? SlopeEnds.reach(level, line, sides, profile)
+            : SlopeEnds.Reach.NONE;
+        if (rows == Rows.PLACEMENT) {
+            reach = reach.withoutBeyond();
+        }
         Map<BlockPos, Integer> raised = reach.rows();
         Set<BlockPos> onPath = new HashSet<>(path);
         onPath.addAll(line.cells());
