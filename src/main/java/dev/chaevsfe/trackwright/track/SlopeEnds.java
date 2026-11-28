@@ -69,7 +69,7 @@ public final class SlopeEnds {
         List<BoreBand.Anchor> anchors = line.anchors();
         if (anchors.size() != 2) {
             return curve == null ? Reach.NONE
-                : new Reach(SlopeClearance.extraRows(curve, List.of(), sides, line.curveCells(), List.of(), profile.up()), Map.of(), false);
+                : new Reach(SlopeClearance.extraRows(curve, List.of(), sides, line.curveCells(), List.of(), List.of(), profile.up()), Map.of(), false);
         }
         BoreBand.Anchor first = anchors.get(0);
         BoreBand.Anchor second = anchors.get(1);
@@ -84,7 +84,8 @@ public final class SlopeEnds {
         boolean slope = curve != null && Math.abs(curve.starts.getFirst().y - curve.starts.getSecond().y) > FLAT || climbs(before) || climbs(after);
         if (!slope) {
             return curve == null ? new Reach(Map.of(), Map.of(), unseen)
-                : new Reach(SlopeClearance.extraRows(curve, List.of(), sides, line.curveCells(), List.of(), profile.up()), Map.of(), unseen);
+                : new Reach(SlopeClearance.extraRows(curve, List.of(), sides, line.curveCells(), List.of(), List.of(), profile.up()), Map.of(),
+                    unseen);
         }
         Set<Long> taken = new HashSet<>();
         for (Map.Entry<BlockPos, List<BlockPos>> entry : sides.entrySet()) {
@@ -98,17 +99,22 @@ public final class SlopeEnds {
         band(beside, taken, after, second.pos(), profile);
         Map<BlockPos, List<BlockPos>> columns = new LinkedHashMap<>(sides);
         beside.forEach(columns::putIfAbsent);
-        List<SlopeClearance.Ends> ends = new ArrayList<>();
-        for (List<Piece> back : before.routes.isEmpty() ? List.of(List.<Piece>of()) : before.routes) {
-            for (List<Piece> ahead : after.routes.isEmpty() ? List.of(List.<Piece>of()) : after.routes) {
-                SlopeClearance.Ends found = new SlopeClearance.Ends(points(back).reversed(), points(ahead));
-                if (!ends.contains(found)) {
-                    ends.add(found);
-                }
+        List<List<Vec3>> backs = new ArrayList<>();
+        for (List<Piece> back : before.routes) {
+            List<Vec3> points = List.copyOf(points(back).reversed());
+            if (!backs.contains(points)) {
+                backs.add(points);
+            }
+        }
+        List<List<Vec3>> aheads = new ArrayList<>();
+        for (List<Piece> ahead : after.routes) {
+            List<Vec3> points = List.copyOf(points(ahead));
+            if (!aheads.contains(points)) {
+                aheads.add(points);
             }
         }
         List<Vec3> straight = curve == null ? List.of(rail(level, first.pos(), first.outward()), rail(level, second.pos(), second.outward())) : List.of();
-        Map<BlockPos, Integer> rows = SlopeClearance.extraRows(curve, straight, columns, line.curveCells(), ends, profile.up());
+        Map<BlockPos, Integer> rows = SlopeClearance.extraRows(curve, straight, columns, line.curveCells(), backs, aheads, profile.up());
         Map<BlockPos, List<BlockPos>> beyond = new LinkedHashMap<>();
         for (Map.Entry<BlockPos, List<BlockPos>> entry : beside.entrySet()) {
             BlockPos seed = entry.getKey();
