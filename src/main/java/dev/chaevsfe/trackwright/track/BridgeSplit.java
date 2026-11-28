@@ -21,6 +21,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -34,6 +35,7 @@ import org.jspecify.annotations.Nullable;
 import java.lang.reflect.Method;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 
 public final class BridgeSplit {
@@ -348,6 +350,19 @@ public final class BridgeSplit {
         }
         while (!rest.isEmpty()) {
             player.drop(rest.split(Math.min(rest.getCount(), rest.getMaxStackSize())), false);
+        }
+    }
+
+    static void resync(Player player, ItemStack held) {
+        Inventory inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            if (inventory.getItem(slot) != held) {
+                continue;
+            }
+            int found = slot;
+            for (AbstractContainerMenu menu : new LinkedHashSet<>(List.of(player.inventoryMenu, player.containerMenu))) {
+                menu.findSlot(inventory, found).ifPresent(index -> menu.setRemoteSlot(index, ItemStack.EMPTY));
+            }
         }
     }
 

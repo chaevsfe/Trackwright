@@ -26,6 +26,7 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -460,8 +461,13 @@ public final class PlacementRules {
         if (decision.state() != null) {
             return decision.state();
         }
-        if (context.getPlayer() instanceof ServerPlayer player && decision.refusal() != null) {
-            player.displayClientMessage(decision.refusal(), true);
+        if (context.getPlayer() instanceof ServerPlayer player) {
+            if (decision.refusal() != null) {
+                player.displayClientMessage(decision.refusal(), true);
+            }
+            if (!(player instanceof FakePlayer)) {
+                BridgeSplit.resync(player, context.getItemInHand());
+            }
         }
         return null;
     }
