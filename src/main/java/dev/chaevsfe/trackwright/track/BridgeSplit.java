@@ -48,7 +48,7 @@ public final class BridgeSplit {
     private static final String ALTERNATE_SET = "setAlternate";
 
     private static final List<Resend> RESENDS = new ArrayList<>();
-    private static final ThreadLocal<ArrayDeque<ItemStack>> USES = ThreadLocal.withInitial(ArrayDeque::new);
+    private static final ThreadLocal<ArrayDeque<Use>> USES = ThreadLocal.withInitial(ArrayDeque::new);
     private static final List<Pending> PENDING = new ArrayList<>();
 
     private BridgeSplit() {
@@ -74,6 +74,16 @@ public final class BridgeSplit {
     private record Resend(ServerLevel level, BlockPos pos) {
     }
 
+    private static final class Use {
+        private final ItemStack held;
+        private @Nullable Player player;
+        private int owed;
+
+        private Use(ItemStack held) {
+            this.held = held;
+        }
+    }
+
     public static void forget(ItemStack held) {
         Thread thread = Thread.currentThread();
         int depth = USES.get().size();
@@ -86,11 +96,37 @@ public final class BridgeSplit {
     }
 
     public static void enter(UseOnContext context) {
-        USES.get().push(context.getItemInHand());
+        USES.get().push(new Use(context.getItemInHand()));
     }
 
     public static void leave() {
-        USES.get().poll();
+        Use use = USES.get().poll();
+        if (use != null) {
+            repay(use);
+        }
+    }
+
+    private static boolean innermost(ItemStack held) {
+        Use use = USES.get().peek();
+        return use != null && use.held == held;
+    }
+
+    private static @Nullable Use open(ItemStack stack) {
+        Use found = null;
+        for (Use use : USES.get()) {
+            if (use.held == stack) {
+                found = use;
+            }
+        }
+        return found;
+    }
+
+    private static void repay(Use use) {
+        if (use.owed > 0 && use.player != null) {
+            use.held.grow(use.owed);
+            resync(use.player, use.held);
+        }
+        use.owed = 0;
     }
 
     public static Decision decide(Level level, BlockState state, BlockPlaceContext context, StraightConnections.Line line) {
@@ -98,7 +134,7 @@ public final class BridgeSplit {
         Player player = context.getPlayer();
         ItemStack held = context.getItemInHand();
         if (settings == null || !settings.straightThroughBlocks() || player == null || player instanceof DeployerFakePlayer
-            || !level.isClientSide() && USES.get().peek() != held || held.has(AllDataComponents.TRACK_CONNECTING_FROM)
+            || !level.isClientSide() && !innermost(held) || held.has(AllDataComponents.TRACK_CONNECTING_FROM)
             || !(state.getBlock() instanceof TrackBlock track)) {
             return refuse(Messages.OVERLAPS_STRAIGHT);
         }
@@ -146,6 +182,10 @@ public final class BridgeSplit {
         Level level = context.getLevel();
         if (level.isClientSide()) {
             return;
+        }
+        Use use = USES.get().peek();
+        if (use != null) {
+            repay(use);
         }
         Pending current = null;
         for (Pending plan : PENDING) {
@@ -350,9 +390,15 @@ public final class BridgeSplit {
         for (int slot = 0; slot < inventory.items.size() && !rest.isEmpty(); slot++) {
             ItemStack stack = inventory.items.get(slot);
             if (stack != held && ItemStack.isSameItemSameComponents(stack, rest)) {
-                int added = Math.min(rest.getCount(), stack.getMaxStackSize() - stack.getCount());
+                Use open = open(stack);
+                int added = Math.min(rest.getCount(), stack.getMaxStackSize() - stack.getCount() - (open == null ? 0 : open.owed));
                 if (added > 0) {
-                    stack.grow(added);
+                    if (open == null) {
+                        stack.grow(added);
+                    } else {
+                        open.owed += added;
+                        open.player = player;
+                    }
                     rest.shrink(added);
                 }
             }
