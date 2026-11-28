@@ -326,7 +326,7 @@ public record BorePlan(
                         missing = next.immutable();
                     }
                 } else {
-                    open = open(level, view, next, i >= above);
+                    open = open(level, gone, view, next, i >= above);
                 }
             }
             if (open) {
@@ -370,12 +370,16 @@ public record BorePlan(
         return grew;
     }
 
-    private static boolean open(Level level, MinedView view, BlockPos pos, boolean beside) {
+    private static boolean open(Level level, Set<BlockPos> gone, MinedView view, BlockPos pos, boolean beside) {
         if (!level.getFluidState(pos).isEmpty() || level.canSeeSky(pos)) {
             return true;
         }
-        if (!beside || !(level.getBlockState(pos).getBlock() instanceof Fallable)) {
+        if (!beside) {
             return false;
+        }
+        BlockState next = level.getBlockState(pos);
+        if (!(next.getBlock() instanceof Fallable)) {
+            return !next.isAir() && !next.canSurvive(view, pos) && holdsFalling(level, gone, view, pos);
         }
         BlockPos under = pos.below();
         if (!level.isLoaded(under)) {
@@ -383,6 +387,31 @@ public record BorePlan(
         }
         BlockState state = level.getBlockState(under);
         return FallingBlock.isFree(state) || !state.canSurvive(view, under);
+    }
+
+    private static boolean holdsFalling(Level level, Set<BlockPos> gone, MinedView view, BlockPos pos) {
+        List<BlockPos> popped = new ArrayList<>();
+        try {
+            BlockPos at = pos;
+            while (true) {
+                if (gone.add(at)) {
+                    popped.add(at);
+                }
+                at = at.above();
+                if (!level.isLoaded(at) || gone.contains(at)) {
+                    return false;
+                }
+                BlockState state = level.getBlockState(at);
+                if (state.getBlock() instanceof Fallable) {
+                    return true;
+                }
+                if (state.isAir() || state.canSurvive(view, at)) {
+                    return false;
+                }
+            }
+        } finally {
+            popped.forEach(gone::remove);
+        }
     }
 
     private static BlockMiner.@Nullable Problem fallsThrough(Level level, Set<BlockPos> all, List<Column> dropped) {
