@@ -196,6 +196,12 @@ public final class PlacementRules {
             return bore.problem().refusal().message();
         }
         if (level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
+            BorePlan offered = BoreOffers.offered(serverPlayer, serverLevel, pos1, pos2, bore);
+            if (offered != null && BlockMiner.checkPermission(serverLevel, serverPlayer, offered.cells()) == null) {
+                BoreOffers.forget(serverPlayer.getUUID());
+                extension.trackwright$setBore(offered);
+                return convertRefusal(level, player, extension, pos1, pos2);
+            }
             BlockMiner.Problem problem = BlockMiner.checkPermission(serverLevel, serverPlayer, bore.cells());
             if (problem != null) {
                 BorePlan fewer = problem.refusal() == BlockMiner.Refusal.PROTECTED && serverPlayer.mayBuild()
