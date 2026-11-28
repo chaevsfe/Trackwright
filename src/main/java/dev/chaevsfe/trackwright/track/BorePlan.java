@@ -1,5 +1,6 @@
 package dev.chaevsfe.trackwright.track;
 
+import com.simibubi.create.content.trains.track.FakeTrackBlock;
 import com.simibubi.create.content.trains.track.ITrackBlock;
 import dev.chaevsfe.trackwright.config.BoreProfile;
 import dev.chaevsfe.trackwright.config.TrackwrightSettings;
@@ -229,7 +230,7 @@ public record BorePlan(
                         continue;
                     }
                     boolean flatEnd = end != 0 && h > profile.up();
-                    if (flatEnd && opensAbove(level, pos.above(), onPath, all)) {
+                    if (flatEnd && opensAbove(level, pos, onPath, all, settings.boreFallingColumn())) {
                         break;
                     }
                     BlockState state = level.getBlockState(pos);
@@ -323,8 +324,26 @@ public record BorePlan(
             waterNext(level, all, rules.iceMelts()), rows, ends, input);
     }
 
-    private static boolean opensAbove(Level level, BlockPos above, Set<BlockPos> onPath, Set<BlockPos> all) {
-        return level.isLoaded(above) && !onPath.contains(above) && !all.contains(above) && !BlockMiner.needsMining(level.getBlockState(above));
+    private static boolean opensAbove(Level level, BlockPos pos, Set<BlockPos> onPath, Set<BlockPos> all, int cap) {
+        List<BlockPos> under = new ArrayList<>();
+        under.add(pos);
+        BlockPos above = pos.above();
+        while (level.isLoaded(above) && !onPath.contains(above) && !all.contains(above)) {
+            BlockState state = level.getBlockState(above);
+            if (!BlockMiner.needsMining(state) || state.getBlock() instanceof ITrackBlock || state.getBlock() instanceof FakeTrackBlock) {
+                return true;
+            }
+            if (!(state.getBlock() instanceof Fallable)) {
+                MinedView view = new MinedView(level, all).mining(under);
+                return !state.canSurvive(view, above) || !state.isFaceSturdy(view, above, Direction.DOWN);
+            }
+            if (under.size() > cap) {
+                return true;
+            }
+            under.add(above);
+            above = above.above();
+        }
+        return false;
     }
 
     private record Falling(List<Column> columns, List<Column> refused, @Nullable BlockPos unloaded) {

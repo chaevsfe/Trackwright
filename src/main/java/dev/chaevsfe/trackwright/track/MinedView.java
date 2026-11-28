@@ -35,23 +35,29 @@ final class MinedView implements LevelReader {
     private final Level level;
     private final Set<BlockPos> mined;
     private final Collection<BlockPos> restored;
+    private final Collection<BlockPos> more;
 
     MinedView(Level level, Set<BlockPos> mined) {
-        this(level, mined, List.of());
+        this(level, mined, List.of(), List.of());
     }
 
-    private MinedView(Level level, Set<BlockPos> mined, Collection<BlockPos> restored) {
+    private MinedView(Level level, Set<BlockPos> mined, Collection<BlockPos> restored, Collection<BlockPos> more) {
         this.level = level;
         this.mined = mined;
         this.restored = restored;
+        this.more = more;
     }
 
     MinedView restoring(Collection<BlockPos> cells) {
-        return new MinedView(level, mined, cells);
+        return new MinedView(level, mined, cells, more);
+    }
+
+    MinedView mining(Collection<BlockPos> cells) {
+        return new MinedView(level, mined, restored, cells);
     }
 
     private boolean gone(BlockPos pos) {
-        return mined.contains(pos) && !restored.contains(pos);
+        return (mined.contains(pos) || more.contains(pos)) && !restored.contains(pos);
     }
 
     @Override
