@@ -67,7 +67,8 @@ public final class BridgeSplit {
         }
     }
 
-    private record Pending(Level level, BlockPos pos, Player player, ItemStack held, Item track, long time, Thread thread, BlockState state, Plan plan) {
+    private record Pending(Level level, BlockPos pos, Player player, ItemStack held, Item track, long time, Thread thread, int depth, BlockState state,
+                           Plan plan) {
     }
 
     private record Resend(ServerLevel level, BlockPos pos) {
@@ -128,7 +129,7 @@ public final class BridgeSplit {
         }
         BlockState decided = state.setValue(TrackBlock.HAS_BE, plan.keepsEntity());
         if (!level.isClientSide()) {
-            pending = new Pending(level, pos, player, held, held.getItem(), level.getGameTime(), Thread.currentThread(), decided, plan);
+            pending = new Pending(level, pos, player, held, held.getItem(), level.getGameTime(), Thread.currentThread(), USES.get().size(), decided, plan);
         }
         return new Decision(decided, null);
     }
@@ -139,12 +140,12 @@ public final class BridgeSplit {
             return;
         }
         Pending current = pending;
-        if (current == null || current.thread() != Thread.currentThread()) {
+        if (current == null || current.thread() != Thread.currentThread() || context.getItemInHand() != current.held()
+            || USES.get().size() != current.depth()) {
             return;
         }
         pending = null;
-        if (!result.consumesAction() || current.level() != level || context.getPlayer() != current.player() || context.getItemInHand() != current.held()
-            || current.time() != level.getGameTime()) {
+        if (!result.consumesAction() || current.level() != level || context.getPlayer() != current.player() || current.time() != level.getGameTime()) {
             return;
         }
         if (level.getBlockState(current.pos()) != current.state()) {
