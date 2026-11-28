@@ -187,9 +187,12 @@ public final class BridgeSplit {
         if (use != null) {
             repay(use);
         }
+        Thread thread = Thread.currentThread();
+        ItemStack held = context.getItemInHand();
+        int depth = USES.get().size();
         Pending current = null;
         for (Pending plan : PENDING) {
-            if (plan.thread() == Thread.currentThread() && context.getItemInHand() == plan.held() && USES.get().size() == plan.depth()) {
+            if (plan.thread() == thread && plan.held() == held && plan.depth() == depth) {
                 current = plan;
                 break;
             }
@@ -197,7 +200,7 @@ public final class BridgeSplit {
         if (current == null) {
             return;
         }
-        PENDING.remove(current);
+        PENDING.removeIf(plan -> plan.thread() == thread && plan.held() == held && plan.depth() == depth);
         if (!result.consumesAction() || current.level() != level || context.getPlayer() != current.player() || current.time() != level.getGameTime()) {
             return;
         }
