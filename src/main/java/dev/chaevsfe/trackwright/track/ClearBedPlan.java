@@ -87,14 +87,11 @@ public record ClearBedPlan(BlockPos track, BlockPos target, BorePlan bore, long 
         BoreBand.Line built = line.build();
         BorePlan bore = BorePlan.of(level, tool, creative, new ArrayList<>(path), blocked, Set.of(), built, profile, unloaded, unseen,
             settings, true, rows);
-        if (bore.problem() != null) {
-            for (BorePlan.Rows fewer : rows.fewer()) {
-                BorePlan retry = BorePlan.of(level, tool, creative, new ArrayList<>(path), blocked, Set.of(), built, profile, unloaded, unseen,
-                    settings, true, fewer);
-                if (retry.problem() == null) {
-                    bore = retry;
-                    break;
-                }
+        if (bore.problem() != null && rows.slope()) {
+            BorePlan retry = BorePlan.of(level, tool, creative, new ArrayList<>(path), blocked, Set.of(), built, profile, unloaded, unseen,
+                settings, true, BorePlan.Rows.NONE);
+            if (retry.problem() == null) {
+                bore = retry;
             }
         }
         return new ClearBedPlan(track.immutable(), connection.getKey().immutable(), bore, hash(bore.cells()));
