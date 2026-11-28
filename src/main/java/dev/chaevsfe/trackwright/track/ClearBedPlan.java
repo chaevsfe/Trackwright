@@ -36,11 +36,11 @@ public record ClearBedPlan(BlockPos track, BlockPos target, BorePlan bore, long 
 
     public static ClearBedPlan of(Level level, BlockPos track, BezierConnection connection, ItemStack tool, boolean creative, BoreProfile profile,
                                   TrackwrightSettings settings) {
-        return of(level, track, connection, tool, creative, profile, settings, settings.boreSlopeClearance());
+        return of(level, track, connection, tool, creative, profile, settings, BorePlan.Rows.of(settings.boreSlopeClearance()));
     }
 
     public static ClearBedPlan of(Level level, BlockPos track, BezierConnection connection, ItemStack tool, boolean creative, BoreProfile profile,
-                                  TrackwrightSettings settings, boolean slopeRows) {
+                                  TrackwrightSettings settings, BorePlan.Rows rows) {
         BlockPos origin = connection.bePositions.getFirst();
         BlockPos other = connection.bePositions.getSecond();
         PathCells.Body body = PathCells.body(connection, Set.of());
@@ -86,12 +86,15 @@ public record ClearBedPlan(BlockPos track, BlockPos target, BorePlan bore, long 
         line.anchor(origin, connection.axes.getFirst().scale(-1)).anchor(other, connection.axes.getSecond().scale(-1));
         BoreBand.Line built = line.build();
         BorePlan bore = BorePlan.of(level, tool, creative, new ArrayList<>(path), blocked, Set.of(), built, profile, unloaded, unseen,
-            settings, true, slopeRows);
-        if (bore.problem() != null && slopeRows) {
-            BorePlan flat = BorePlan.of(level, tool, creative, new ArrayList<>(path), blocked, Set.of(), built, profile, unloaded, unseen,
-                settings, true, false);
-            if (flat.problem() == null) {
-                bore = flat;
+            settings, true, rows);
+        if (bore.problem() != null) {
+            for (BorePlan.Rows fewer : rows.fewer()) {
+                BorePlan retry = BorePlan.of(level, tool, creative, new ArrayList<>(path), blocked, Set.of(), built, profile, unloaded, unseen,
+                    settings, true, fewer);
+                if (retry.problem() == null) {
+                    bore = retry;
+                    break;
+                }
             }
         }
         return new ClearBedPlan(track.immutable(), connection.getKey().immutable(), bore, hash(bore.cells()));
