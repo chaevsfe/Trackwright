@@ -31,6 +31,10 @@ public final class SlopeEnds {
     public record Reach(Map<BlockPos, Integer> rows, Map<BlockPos, List<BlockPos>> beyond, boolean guessed) {
         public static final Reach NONE = new Reach(Map.of(), Map.of(), false);
 
+        public Reach withoutBeyond() {
+            return beyond.isEmpty() ? this : new Reach(rows, Map.of(), guessed);
+        }
+
         public Map<BlockPos, List<BlockPos>> band(Map<BlockPos, List<BlockPos>> sides) {
             if (beyond.isEmpty()) {
                 return sides;
