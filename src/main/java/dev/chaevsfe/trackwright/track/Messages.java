@@ -34,6 +34,8 @@ public final class Messages {
     public static final String BORE_FALLING = "trackwright.bore_falling";
     public static final String BORE_STOPPED = "trackwright.bore_stopped";
     public static final String BORE_SYMMETRY = "trackwright.bore_symmetry";
+    public static final String BORE_CHANGED = "trackwright.bore_changed";
+    public static final String BORE_CHANGED_ONE = "trackwright.bore_changed_one";
     public static final String CONVERT_POINTS = "trackwright.convert_points";
     public static final String CONVERT_TRAIN = "trackwright.convert_train";
     public static final String GAP = "trackwright.gap";
@@ -64,6 +66,8 @@ public final class Messages {
         Map.entry(KEY_PREFIX + BORE_FALLING, "Sand or gravel above the line would fall in"),
         Map.entry(KEY_PREFIX + BORE_STOPPED, "Mining stopped at a protected block, so no track was laid"),
         Map.entry(KEY_PREFIX + BORE_SYMMETRY, "Put the Wand of Symmetry out of your hotbar first"),
+        Map.entry(KEY_PREFIX + BORE_CHANGED, "The bore changed. Right-click again to mine %s blocks"),
+        Map.entry(KEY_PREFIX + BORE_CHANGED_ONE, "The bore changed. Right-click again to mine %s block"),
         Map.entry(KEY_PREFIX + CONVERT_POINTS, "Remove the stations, signals and observers on this straight first"),
         Map.entry(KEY_PREFIX + CONVERT_TRAIN, "A train is on this straight"),
         Map.entry(KEY_PREFIX + GAP, "A block in the way would leave a gap in the track"),
@@ -98,6 +102,10 @@ public final class Messages {
     }
 
     public static @Nullable MutableComponent named(String key, PlacementInfo info) {
+        MutableComponent changed = changed(key, info);
+        if (changed != null) {
+            return changed;
+        }
         MutableComponent protectedCell = protectedCell(key, info);
         if (protectedCell != null) {
             return protectedCell;
@@ -121,6 +129,16 @@ public final class Messages {
             }
         }
         return message;
+    }
+
+    private static @Nullable MutableComponent changed(String key, PlacementInfo info) {
+        if (!(KEY_PREFIX + BORE_CHANGED).equals(key)) {
+            return null;
+        }
+        BorePlan bore = ((PlacementInfoExtension) info).trackwright$bore();
+        int count = bore == null ? 0 : bore.cells().size();
+        String named = KEY_PREFIX + (count == 1 ? BORE_CHANGED_ONE : BORE_CHANGED);
+        return Component.translatableWithFallback(named, FALLBACKS.get(named), Integer.toString(count));
     }
 
     private static @Nullable MutableComponent protectedCell(String key, PlacementInfo info) {
