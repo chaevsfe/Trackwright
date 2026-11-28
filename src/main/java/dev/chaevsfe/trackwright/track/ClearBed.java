@@ -60,7 +60,8 @@ public final class ClearBed {
     private static final Map<UUID, Long> REQUESTED = new HashMap<>();
     private static boolean warnedNewer;
 
-    private record Offer(ResourceKey<Level> dimension, BlockPos track, BlockPos target, long hash, long made, long expires, List<BlockPos> dust) {
+    private record Offer(ResourceKey<Level> dimension, BlockPos track, BlockPos target, long hash, long made, long expires, List<BlockPos> dust,
+                         BorePlan.Rows rows) {
         boolean covers(ResourceKey<Level> level, BlockPos from, BlockPos to) {
             return dimension.equals(level) && (track.equals(from) && target.equals(to) || track.equals(to) && target.equals(from));
         }
@@ -239,6 +240,16 @@ public final class ClearBed {
             refuse(player, ClearMessages.component(ClearMessages.NOTHING));
             return;
         }
+        if (sameConnection && !offer.rows().equals(bore.rows())) {
+            ClearBedPlan offered = ClearBedPlan.of(level, track.getBlockPos(), connection, player.getMainHandItem(), player.isCreative(), profile,
+                settings, offer.rows());
+            if (offered.hash() == offer.hash() && offered.bore().problem() == null && !offered.bore().cells().isEmpty()
+                && BlockMiner.checkPermission(level, player, offered.bore().cells(), InteractionHand.MAIN_HAND) == null) {
+                OFFERS.remove(id);
+                clear(player, level, track, offered);
+                return;
+            }
+        }
         BlockMiner.Problem permission = BlockMiner.checkPermission(level, player, bore.cells(), InteractionHand.MAIN_HAND);
         if (permission != null && settings.boreSlopeClearance() && permission.refusal() == BlockMiner.Refusal.PROTECTED && player.mayBuild()) {
             List<BlockPos> refused = new ArrayList<>(List.of(permission.pos()));
@@ -291,7 +302,7 @@ public final class ClearBed {
         boolean changed = shown != null || sameConnection;
         List<BlockPos> cells = bore.cells();
         List<BlockPos> dust = List.copyOf(cells.size() > DUST_CAP ? cells.subList(0, DUST_CAP) : cells);
-        OFFERS.put(id, new Offer(level.dimension(), plan.track(), plan.target(), plan.hash(), now, now + OFFER_TICKS, dust));
+        OFFERS.put(id, new Offer(level.dimension(), plan.track(), plan.target(), plan.hash(), now, now + OFFER_TICKS, dust, plan.bore().rows()));
         dust(player, level, dust);
         MutableComponent message = changed
             ? ClearMessages.counted(ClearMessages.CHANGED, ClearMessages.CHANGED_ONE, plan.count())
