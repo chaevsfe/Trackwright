@@ -83,6 +83,7 @@ public record ClearBedPlan(BlockPos track, BlockPos target, BorePlan bore, long 
         BoreBand.curvePoints(line, connection, origin);
         line.curve(connection, body.cells());
         line.centre(other);
+        line.anchor(origin, connection.axes.getFirst().scale(-1)).anchor(other, connection.axes.getSecond().scale(-1));
         BoreBand.Line built = line.build();
         BorePlan bore = BorePlan.of(level, tool, creative, new ArrayList<>(path), blocked, Set.of(), built, profile, unloaded, unseen,
             settings, true, slopeRows);

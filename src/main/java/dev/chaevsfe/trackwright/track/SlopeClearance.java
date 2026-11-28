@@ -6,6 +6,7 @@ import it.unimi.dsi.fastutil.longs.Long2DoubleOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Collection;
 import java.util.HashMap;
@@ -27,8 +28,17 @@ public final class SlopeClearance {
     private static final int[][] EDGES = {{0, 1}, {2, 3}, {4, 5}, {6, 7}, {0, 2}, {1, 3}, {4, 6}, {5, 7}, {0, 4}, {1, 5}, {2, 6}, {3, 7}};
     private static final ThreadLocal<Last> LAST = new ThreadLocal<>();
 
-    private record Key(Vec3 start1, Vec3 start2, Vec3 axis1, Vec3 axis2, double handle, Map<BlockPos, List<BlockPos>> columns,
-                       List<BlockPos> body, int up) {
+    public record Ends(List<Vec3> before, List<Vec3> after) {
+        public static final Ends NONE = new Ends(List.of(), List.of());
+
+        public Ends {
+            before = List.copyOf(before);
+            after = List.copyOf(after);
+        }
+    }
+
+    private record Key(@Nullable Vec3 start1, @Nullable Vec3 start2, @Nullable Vec3 axis1, @Nullable Vec3 axis2, double handle, List<Vec3> straight,
+                       Map<BlockPos, List<BlockPos>> columns, List<BlockPos> body, List<Ends> ends, int up) {
     }
 
     private record Last(Key key, Map<BlockPos, Integer> rows) {
@@ -37,28 +47,33 @@ public final class SlopeClearance {
     private SlopeClearance() {
     }
 
-    public static Map<BlockPos, Integer> extraRows(BezierConnection curve, Map<BlockPos, List<BlockPos>> columns, Collection<BlockPos> body, int up) {
-        if (columns.isEmpty()) {
+    public static Map<BlockPos, Integer> extraRows(@Nullable BezierConnection curve, List<Vec3> straight, Map<BlockPos, List<BlockPos>> columns,
+                                                   Collection<BlockPos> body, List<Ends> ends, int up) {
+        if (columns.isEmpty() || curve == null && straight.size() < 2) {
             return Map.of();
         }
-        Key key = new Key(curve.starts.getFirst(), curve.starts.getSecond(), curve.axes.getFirst(), curve.axes.getSecond(), curve.getHandleLength(),
-            columns, List.copyOf(body), up);
+        List<Ends> rides = ends.isEmpty() ? List.of(Ends.NONE) : List.copyOf(ends);
+        Key key = curve == null
+            ? new Key(null, null, null, null, 0, List.copyOf(straight), columns, List.copyOf(body), rides, up)
+            : new Key(curve.starts.getFirst(), curve.starts.getSecond(), curve.axes.getFirst(), curve.axes.getSecond(), curve.getHandleLength(),
+                List.of(), columns, List.copyOf(body), rides, up);
         Last last = LAST.get();
         if (last != null && last.key().equals(key)) {
             return last.rows();
         }
-        Map<BlockPos, Integer> rows = Map.copyOf(compute(curve, columns, body, up));
+        Map<BlockPos, Integer> rows = Map.copyOf(compute(curve, straight, columns, body, rides, up));
         LAST.set(new Last(key, rows));
         return rows;
     }
 
-    private static Map<BlockPos, Integer> compute(BezierConnection curve, Map<BlockPos, List<BlockPos>> columns, Collection<BlockPos> body, int up) {
-        int count = Math.max(2, (int) Math.ceil(curve.getLength() * SAMPLES_PER_BLOCK));
+    private static Map<BlockPos, Integer> compute(@Nullable BezierConnection curve, List<Vec3> straight, Map<BlockPos, List<BlockPos>> columns,
+                                                  Collection<BlockPos> body, List<Ends> rides, int up) {
+        int count = curve == null ? straight.size() - 1 : Math.max(2, (int) Math.ceil(curve.getLength() * SAMPLES_PER_BLOCK));
         double[] x = new double[count + 1];
         double[] y = new double[count + 1];
         double[] z = new double[count + 1];
         for (int i = 0; i <= count; i++) {
-            Vec3 point = curve.getPosition(i / (double) count);
+            Vec3 point = curve == null ? straight.get(i) : curve.getPosition(i / (double) count);
             x[i] = point.x;
             y[i] = point.y;
             z[i] = point.z;
@@ -69,10 +84,14 @@ public final class SlopeClearance {
             int from = Math.max(0, i - 1);
             int to = Math.min(count, i + 1);
             double run = Math.hypot(x[to] - x[from], z[to] - z[from]);
-            grade[i] = run > FLAT ? Math.abs(y[to] - y[from]) / run : 0;
+            grade[i] = curve != null && run > FLAT ? Math.abs(y[to] - y[from]) / run : 0;
             climbs |= grade[i] > FLAT;
         }
-        if (!climbs) {
+        boolean beside = false;
+        for (Ends ends : rides) {
+            beside |= climbs(ends.before(), y[0]) || climbs(ends.after(), y[0]);
+        }
+        if (!climbs && !beside) {
             return Map.of();
         }
         Map<BlockPos, Integer> extra = new HashMap<>();
@@ -109,11 +128,13 @@ public final class SlopeClearance {
                 owners.putIfAbsent(column(side.getX(), side.getZ()), seed);
             }
         }
-        Path path = new Path(curve, x, y, z);
         Long2DoubleOpenHashMap tops = new Long2DoubleOpenHashMap();
         double[][] corners = new double[8][3];
-        for (double[] carriage : CARRIAGES) {
-            ride(path, carriage[0], carriage[1], up + 1, owners, tops, corners);
+        for (Ends ends : rides) {
+            Path path = new Path(curve, x, y, z, ends);
+            for (double[] carriage : CARRIAGES) {
+                ride(path, carriage[0], carriage[1], up + 1, owners, tops, corners);
+            }
         }
         for (Long2DoubleMap.Entry entry : tops.long2DoubleEntrySet()) {
             BlockPos seed = owners.get(entry.getLongKey());
@@ -129,13 +150,23 @@ public final class SlopeClearance {
         return extra;
     }
 
+    private static boolean climbs(List<Vec3> points, double level) {
+        for (Vec3 point : points) {
+            if (Math.abs(point.y - level) > FLAT) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static void ride(Path path, double span, double overhang, double height, Long2ObjectOpenHashMap<BlockPos> owners,
                              Long2DoubleOpenHashMap tops, double[][] corners) {
         double[] a = new double[3];
         double[] b = new double[3];
         double[] rear = new double[3];
         double[] front = new double[3];
-        for (double at = -(span + 2 * overhang + 2 * WHEELS + 1); at <= path.length + overhang + WHEELS + 1; at += STEP) {
+        for (double at = Math.floor((path.first - (span + 2 * overhang + 2 * WHEELS + 1)) / STEP) * STEP; at <= path.last + overhang + WHEELS + 1;
+             at += STEP) {
             path.at(at - WHEELS, a);
             path.at(at + WHEELS, b);
             for (int k = 0; k < 3; k++) {
@@ -283,24 +314,57 @@ public final class SlopeClearance {
         private final double[] y;
         private final double[] z;
         private final double[] distance;
-        private final double length;
+        private final double first;
+        private final double last;
         private final double[] start;
         private final double[] end;
 
-        private Path(BezierConnection curve, double[] x, double[] y, double[] z) {
-            this.x = x;
-            this.y = y;
-            this.z = z;
-            distance = new double[x.length];
-            for (int i = 1; i < x.length; i++) {
-                double dx = x[i] - x[i - 1];
-                double dy = y[i] - y[i - 1];
-                double dz = z[i] - z[i - 1];
-                distance[i] = distance[i - 1] + Math.sqrt(dx * dx + dy * dy + dz * dz);
+        private Path(@Nullable BezierConnection curve, double[] px, double[] py, double[] pz, Ends ends) {
+            int before = ends.before().size();
+            int after = ends.after().size();
+            int count = before + px.length + after;
+            x = new double[count];
+            y = new double[count];
+            z = new double[count];
+            for (int i = 0; i < before; i++) {
+                Vec3 point = ends.before().get(i);
+                x[i] = point.x;
+                y[i] = point.y;
+                z[i] = point.z;
             }
-            length = distance[x.length - 1];
-            start = unit(curve.axes.getFirst(), 1);
-            end = unit(curve.axes.getSecond(), -1);
+            System.arraycopy(px, 0, x, before, px.length);
+            System.arraycopy(py, 0, y, before, py.length);
+            System.arraycopy(pz, 0, z, before, pz.length);
+            for (int i = 0; i < after; i++) {
+                Vec3 point = ends.after().get(i);
+                int at = before + px.length + i;
+                x[at] = point.x;
+                y[at] = point.y;
+                z[at] = point.z;
+            }
+            distance = new double[count];
+            for (int i = before + 1; i < count; i++) {
+                distance[i] = distance[i - 1] + span(i - 1, i);
+            }
+            for (int i = before - 1; i >= 0; i--) {
+                distance[i] = distance[i + 1] - span(i, i + 1);
+            }
+            first = distance[0];
+            last = distance[count - 1];
+            start = before == 0 && curve != null ? unit(curve.axes.getFirst(), 1) : towards(0, 1);
+            end = after == 0 && curve != null ? unit(curve.axes.getSecond(), -1) : towards(count - 2, count - 1);
+        }
+
+        private double span(int from, int to) {
+            double dx = x[to] - x[from];
+            double dy = y[to] - y[from];
+            double dz = z[to] - z[from];
+            return Math.sqrt(dx * dx + dy * dy + dz * dz);
+        }
+
+        private double[] towards(int from, int to) {
+            double length = Math.max(FLAT, span(from, to));
+            return new double[]{(x[to] - x[from]) / length, (y[to] - y[from]) / length, (z[to] - z[from]) / length};
         }
 
         private static double[] unit(Vec3 axis, double sign) {
@@ -310,14 +374,15 @@ public final class SlopeClearance {
 
         private void at(double along, double[] out) {
             int last = x.length - 1;
-            if (along <= 0) {
-                out[0] = x[0] + start[0] * along;
-                out[1] = y[0] + start[1] * along;
-                out[2] = z[0] + start[2] * along;
+            if (along <= first) {
+                double beyond = along - first;
+                out[0] = x[0] + start[0] * beyond;
+                out[1] = y[0] + start[1] * beyond;
+                out[2] = z[0] + start[2] * beyond;
                 return;
             }
-            if (along >= length) {
-                double beyond = along - length;
+            if (along >= this.last) {
+                double beyond = along - this.last;
                 out[0] = x[last] + end[0] * beyond;
                 out[1] = y[last] + end[1] * beyond;
                 out[2] = z[last] + end[2] * beyond;
