@@ -38,23 +38,36 @@ public record BorePlan(
     BlockMiner.@Nullable Problem problem,
     boolean guessed,
     List<BlockPos> keptCells,
-    int water
+    int water,
+    Rows rows,
+    Map<BlockPos, Integer> endCells,
+    @Nullable Input input
 ) {
     private static final int FALLING_TOTAL = 1024;
 
-    public enum Rows {
-        ALL, PLACEMENT, NONE;
+    public record Rows(boolean slope, int ends) {
+        public static final Rows ALL = new Rows(true, SlopeEnds.Reach.BOTH);
+        public static final Rows NONE = new Rows(false, 0);
 
         public static Rows of(boolean slopeRows) {
             return slopeRows ? ALL : NONE;
         }
 
-        public List<Rows> fewer() {
-            return switch (this) {
-                case ALL -> List.of(PLACEMENT, NONE);
-                case PLACEMENT -> List.of(NONE);
-                case NONE -> List.of();
-            };
+        public boolean keeps(int end) {
+            return slope && (ends & end) != 0;
+        }
+
+        public Rows without(int end) {
+            return new Rows(slope, ends & ~end);
+        }
+    }
+
+    public record Input(List<BlockPos> path, Set<BlockPos> blocked, Set<BlockPos> body, BoreBand.Line line, BoreProfile profile,
+                        @Nullable BlockPos unloaded, boolean unseen, TrackwrightSettings settings, boolean clearing) {
+        public Input {
+            path = List.copyOf(path);
+            blocked = Set.copyOf(blocked);
+            body = Set.copyOf(body);
         }
     }
 
@@ -64,10 +77,20 @@ public record BorePlan(
         bodyCells = List.copyOf(bodyCells);
         bandCells = List.copyOf(bandCells);
         keptCells = List.copyOf(keptCells);
+        endCells = Map.copyOf(endCells);
     }
 
     public BorePlan withProblem(BlockMiner.Problem found) {
-        return new BorePlan(cells, trackCells, bodyCells, bandCells, profile, wear, usesLeft, creative, found, guessed, keptCells, water);
+        return new BorePlan(cells, trackCells, bodyCells, bandCells, profile, wear, usesLeft, creative, found, guessed, keptCells, water, rows, endCells,
+            input);
+    }
+
+    public int endOf(BlockPos cell) {
+        return endCells.getOrDefault(cell, 0);
+    }
+
+    public @Nullable BorePlan retry(Level level, ItemStack tool, Rows fewer) {
+        return input == null ? null : of(level, tool, creative, input, fewer);
     }
 
     public List<BlockPos> pathCells() {
@@ -100,14 +123,51 @@ public record BorePlan(
     public static BorePlan of(Level level, ItemStack tool, boolean creative, List<BlockPos> path, Set<BlockPos> blocked, Set<BlockPos> body,
                               BoreBand.Line line, BoreProfile profile, @Nullable BlockPos unloaded, boolean unseen,
                               TrackwrightSettings settings, boolean clearing, Rows rows) {
+        return of(level, tool, creative, new Input(path, blocked, body, line, profile, unloaded, unseen, settings, clearing), rows);
+    }
+
+    private static BorePlan of(Level level, ItemStack tool, boolean creative, Input input, Rows rows) {
+        BoreProfile profile = input.profile();
+        Map<BlockPos, List<BlockPos>> sides = BoreBand.sides(input.line(), profile);
+        SlopeEnds.Reach reach = rows.slope() && profile.up() >= SlopeClearance.MIN_UP ? SlopeEnds.reach(level, input.line(), sides, profile)
+            : SlopeEnds.Reach.NONE;
+        int present = reach.present() & rows.ends();
+        BorePlan plan = plan(level, tool, creative, input, sides, reach, new Rows(rows.slope(), present));
+        int contributed = 0;
+        for (int end : plan.endCells().values()) {
+            contributed |= end;
+        }
+        if (plan.problem() == null || contributed == 0) {
+            return plan;
+        }
+        BorePlan inside = plan(level, tool, creative, input, sides, reach, new Rows(rows.slope(), 0));
+        if (inside.problem() != null) {
+            return plan.withProblem(inside.problem());
+        }
+        if (contributed == SlopeEnds.Reach.BOTH) {
+            for (int end : new int[]{SlopeEnds.Reach.FIRST, SlopeEnds.Reach.SECOND}) {
+                BorePlan one = plan(level, tool, creative, input, sides, reach, new Rows(rows.slope(), end));
+                if (one.problem() == null) {
+                    return one;
+                }
+            }
+        }
+        return inside;
+    }
+
+    private static BorePlan plan(Level level, ItemStack tool, boolean creative, Input input, Map<BlockPos, List<BlockPos>> sides,
+                                 SlopeEnds.Reach full, Rows rows) {
+        List<BlockPos> path = input.path();
+        Set<BlockPos> blocked = input.blocked();
+        Set<BlockPos> body = input.body();
+        BoreBand.Line line = input.line();
+        BoreProfile profile = input.profile();
+        BlockPos unloaded = input.unloaded();
+        TrackwrightSettings settings = input.settings();
+        boolean clearing = input.clearing();
         BlockMiner.Rules rules = new BlockMiner.Rules(settings.boreLavaCheck(), settings.boreMaxHardness(), settings.boreWaterCheck(),
             BlockMiner.iceMelts(tool, creative));
-        Map<BlockPos, List<BlockPos>> sides = BoreBand.sides(line, profile);
-        SlopeEnds.Reach reach = rows != Rows.NONE && profile.up() >= SlopeClearance.MIN_UP ? SlopeEnds.reach(level, line, sides, profile)
-            : SlopeEnds.Reach.NONE;
-        if (rows == Rows.PLACEMENT) {
-            reach = reach.withoutBeyond();
-        }
+        SlopeEnds.Reach reach = full.keep(rows.ends());
         Map<BlockPos, Integer> raised = reach.rows();
         Set<BlockPos> onPath = new HashSet<>(path);
         onPath.addAll(line.cells());
@@ -115,9 +175,10 @@ public record BorePlan(
         List<BlockPos> track = new ArrayList<>();
         List<BlockPos> bodyMined = new ArrayList<>();
         List<BlockPos> band = new ArrayList<>();
+        Map<BlockPos, Integer> ends = new HashMap<>();
         BlockMiner.Problem problem = unloaded == null ? null
             : new BlockMiner.Problem(BlockMiner.Refusal.NOT_LOADED, unloaded.immutable(), Blocks.AIR.defaultBlockState());
-        boolean guessed = unseen || reach.guessed();
+        boolean guessed = input.unseen() || reach.guessed();
         Map<BlockPos, List<BlockPos>> beds = new HashMap<>();
         List<BlockPos> loose = new ArrayList<>();
         Set<BlockPos> seeds = new HashSet<>(line.cells());
@@ -152,6 +213,7 @@ public record BorePlan(
             }
             columns.addAll(entry.getValue());
             int up = profile.up() + raised.getOrDefault(seed, 0);
+            int end = reach.end(seed);
             for (BlockPos column : columns) {
                 for (int h = beyond ? profile.up() + 1 : column.equals(seed) ? 1 : 0; h <= up; h++) {
                     BlockPos pos = column.above(h);
@@ -166,6 +228,7 @@ public record BorePlan(
                         }
                         continue;
                     }
+                    boolean flatEnd = end != 0 && h > profile.up();
                     BlockState state = level.getBlockState(pos);
                     if (BlockMiner.needsMining(state) && (clearing || column.equals(seed) && !beyond || !standsBeside(level, pos, state))) {
                         BlockPos cell = pos.immutable();
@@ -173,6 +236,9 @@ public record BorePlan(
                         all.add(cell);
                         if (!column.equals(seed) || beyond) {
                             side.add(cell);
+                        }
+                        if (flatEnd) {
+                            ends.put(cell, end);
                         }
                     }
                 }
@@ -184,6 +250,12 @@ public record BorePlan(
             }
         }
         Falling falling = fallingColumns(level, all, band, settings.boreFallingColumn());
+        for (Column column : falling.columns()) {
+            Integer end = ends.get(column.base());
+            if (end != null) {
+                column.cells().forEach(cell -> ends.put(cell, end));
+            }
+        }
         if (falling.unloaded() != null) {
             if (level.isClientSide()) {
                 guessed = true;
@@ -243,8 +315,9 @@ public record BorePlan(
         if (problem == null) {
             problem = BlockMiner.checkSurroundings(level, all, rules);
         }
+        ends.keySet().retainAll(all);
         return new BorePlan(new ArrayList<>(all), track, bodyMined, band, profile, wear, left, creative, problem, guessed, kept,
-            waterNext(level, all, rules.iceMelts()));
+            waterNext(level, all, rules.iceMelts()), rows, ends, input);
     }
 
     private record Falling(List<Column> columns, List<Column> refused, @Nullable BlockPos unloaded) {

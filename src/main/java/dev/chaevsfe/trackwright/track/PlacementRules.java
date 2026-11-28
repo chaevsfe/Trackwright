@@ -31,6 +31,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -244,11 +245,39 @@ public final class PlacementRules {
         if (level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
             BlockMiner.Problem problem = BlockMiner.checkPermission(serverLevel, serverPlayer, bore.cells());
             if (problem != null) {
-                extension.trackwright$setBore(bore.withProblem(problem));
-                return problem.refusal().message();
+                BorePlan fewer = problem.refusal() == BlockMiner.Refusal.PROTECTED && serverPlayer.mayBuild()
+                    ? permittedEnds(serverLevel, serverPlayer, bore, problem) : null;
+                if (fewer == null) {
+                    extension.trackwright$setBore(bore.withProblem(problem));
+                    return problem.refusal().message();
+                }
+                extension.trackwright$setBore(fewer);
+                if (!BoreOffers.confirmed(serverPlayer, serverLevel, pos1, pos2, fewer)) {
+                    return Messages.BORE_CHANGED;
+                }
             }
         }
         return null;
+    }
+
+    private static @Nullable BorePlan permittedEnds(ServerLevel level, ServerPlayer player, BorePlan bore, BlockMiner.Problem refusal) {
+        List<BlockPos> refused = new ArrayList<>();
+        BorePlan current = bore;
+        BlockMiner.Problem problem = refusal;
+        while (problem != null) {
+            int end = current.endOf(problem.pos());
+            if (problem.refusal() != BlockMiner.Refusal.PROTECTED || end == 0 || !current.rows().keeps(end)) {
+                return null;
+            }
+            refused.add(problem.pos());
+            BorePlan retry = current.retry(level, player.getOffhandItem(), current.rows().without(end));
+            if (retry == null || retry.problem() != null || !Collections.disjoint(retry.cells(), refused)) {
+                return null;
+            }
+            problem = BlockMiner.checkPermission(level, player, retry.cells());
+            current = retry;
+        }
+        return current;
     }
 
     private static @Nullable String decidePath(Level level, Player player, PlacementInfo info, BlockPos pos1, BlockPos pos2, Vec3 axis1, Vec3 axis2) {

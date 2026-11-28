@@ -172,6 +172,8 @@
   "create.track.trackwright.radius_off_line": "Not a turn of the locked radius here",
   "create.track.trackwright.radius_too_close": "Too close for the locked radius",
   "create.track.trackwright.bore_symmetry": "Put the Wand of Symmetry out of your hotbar first",
+  "create.track.trackwright.bore_changed": "The bore changed. Right-click again to mine %s blocks",
+  "create.track.trackwright.bore_changed_one": "The bore changed. Right-click again to mine %s block",
   "trackwright.guide.clear_title": "Clear the track bed",
   "trackwright.guide.clear_hint": "Sneak and right-click to clear it",
   "trackwright.guide.clear_kept": "Leaves %s blocks it may not mine",

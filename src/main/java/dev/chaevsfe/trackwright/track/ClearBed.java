@@ -39,6 +39,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
@@ -90,12 +92,14 @@ public final class ClearBed {
         OFFERS.remove(player);
         HANDLED.remove(player);
         REQUESTED.remove(player);
+        BoreOffers.forget(player);
     }
 
     public static void clearAll() {
         OFFERS.clear();
         HANDLED.clear();
         REQUESTED.clear();
+        BoreOffers.clearAll();
     }
 
     public static InteractionResult onUseBlock(Player player, Level level, InteractionHand hand, BlockHitResult hit) {
@@ -237,12 +241,24 @@ public final class ClearBed {
         }
         BlockMiner.Problem permission = BlockMiner.checkPermission(level, player, bore.cells(), InteractionHand.MAIN_HAND);
         if (permission != null && settings.boreSlopeClearance() && permission.refusal() == BlockMiner.Refusal.PROTECTED && player.mayBuild()) {
-            BlockPos refused = permission.pos();
-            for (BorePlan.Rows fewer : BorePlan.Rows.ALL.fewer()) {
+            List<BlockPos> refused = new ArrayList<>(List.of(permission.pos()));
+            BorePlan current = bore;
+            BorePlan.Rows tier = bore.rows();
+            BlockPos at = permission.pos();
+            while (true) {
+                int end = current.endOf(at);
+                BorePlan.Rows fewer = end != 0 && tier.keeps(end) ? tier.without(end) : tier.slope() ? BorePlan.Rows.NONE : null;
+                if (fewer == null) {
+                    break;
+                }
                 ClearBedPlan retry = ClearBedPlan.of(level, track.getBlockPos(), connection, player.getMainHandItem(), player.isCreative(), profile,
                     settings, fewer);
                 BorePlan retryBore = retry.bore();
-                if (retryBore.problem() != null || retryBore.cells().isEmpty() || retryBore.cells().contains(refused)) {
+                tier = retryBore.problem() == null ? retryBore.rows() : fewer;
+                if (retryBore.problem() != null || retryBore.cells().isEmpty() || !Collections.disjoint(retryBore.cells(), refused)) {
+                    if (!tier.slope()) {
+                        break;
+                    }
                     continue;
                 }
                 BlockMiner.Problem again = BlockMiner.checkPermission(level, player, retryBore.cells(), InteractionHand.MAIN_HAND);
@@ -255,7 +271,9 @@ public final class ClearBed {
                 if (again.refusal() != BlockMiner.Refusal.PROTECTED) {
                     break;
                 }
-                refused = again.pos();
+                at = again.pos();
+                refused.add(at);
+                current = retryBore;
             }
         }
         if (permission != null) {
