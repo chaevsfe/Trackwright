@@ -437,7 +437,7 @@ public final class PlacementRules {
     public static @Nullable BlockState guardSinglePlacement(@Nullable BlockState state, BlockPlaceContext context) {
         Level level = context.getLevel();
         if (!level.isClientSide()) {
-            BridgeSplit.forget();
+            BridgeSplit.forget(context.getItemInHand());
         }
         if (state == null || !state.hasProperty(TrackBlock.SHAPE)) {
             return state;

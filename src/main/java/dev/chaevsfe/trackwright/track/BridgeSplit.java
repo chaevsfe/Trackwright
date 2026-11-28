@@ -74,10 +74,15 @@ public final class BridgeSplit {
     private record Resend(ServerLevel level, BlockPos pos) {
     }
 
-    public static void forget() {
+    public static void forget(ItemStack held) {
         Thread thread = Thread.currentThread();
         int depth = USES.get().size();
-        PENDING.removeIf(plan -> plan.thread() != thread || plan.depth() >= depth);
+        PENDING.removeIf(plan -> plan.thread() != thread || plan.depth() > depth || plan.depth() == depth && plan.held() == held && !placed(plan));
+    }
+
+    private static boolean placed(Pending plan) {
+        Level level = plan.level();
+        return plan.time() == level.getGameTime() && level.isLoaded(plan.pos()) && level.getBlockState(plan.pos()) == plan.state();
     }
 
     public static void enter(UseOnContext context) {
