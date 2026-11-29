@@ -39,10 +39,21 @@ public final class BoreOffers {
     public static @Nullable BorePlan offered(ServerPlayer player, ServerLevel level, BlockPos from, BlockPos to, BorePlan bore) {
         Offer offer = OFFERS.get(player.getUUID());
         long now = level.getServer().getTickCount();
-        if (offer == null || now < 0 || now >= offer.expires() || offer.rows().equals(bore.rows())) {
+        if (offer == null || now < 0 || now >= offer.expires() || !offer.dimension().equals(level.dimension())) {
             return null;
         }
-        BorePlan plan = bore.retry(level, player.getOffhandItem(), offer.rows());
+        BorePlan.Rows rows;
+        if (offer.from().equals(from) && offer.to().equals(to)) {
+            rows = offer.rows();
+        } else if (offer.from().equals(to) && offer.to().equals(from)) {
+            rows = offer.rows().reversed();
+        } else {
+            return null;
+        }
+        if (rows.equals(bore.rows())) {
+            return null;
+        }
+        BorePlan plan = bore.retry(level, player.getOffhandItem(), rows);
         if (plan == null || plan.problem() != null || plan.cells().isEmpty()
             || !offer.covers(level.dimension(), from, to, ClearBedPlan.hash(plan.cells()), plan.cells().size())) {
             return null;
