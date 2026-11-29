@@ -49,6 +49,10 @@ public record SettingsPayload(int version, CompoundTag fields) implements Custom
         fields.putBoolean(ServerConfig.BORE_SLOPE_CLEARANCE, settings.boreSlopeClearance());
         fields.putInt(ServerConfig.BORE_FALLING_COLUMN, settings.boreFallingColumn());
         fields.putBoolean(ServerConfig.BORE_WATER_CHECK, settings.boreWaterCheck());
+        fields.putDouble(ServerConfig.MIN_TURN_RADIUS, settings.minTurnRadius());
+        fields.putInt(ServerConfig.MAX_TURN_ANGLE, settings.maxTurnAngle());
+        fields.putInt(ServerConfig.STEEPEST_CLIMB, settings.steepestClimb());
+        fields.putBoolean(ServerConfig.SLOPED_S_BENDS, settings.slopedSBends());
         return new SettingsPayload(VERSION, fields);
     }
 
@@ -96,7 +100,11 @@ public record SettingsPayload(int version, CompoundTag fields) implements Custom
             BoreMode.byId(fields.getStringOr(ServerConfig.CLEAR_TRACK_BED, BoreMode.OFF.id())),
             fields.getBooleanOr(ServerConfig.BORE_SLOPE_CLEARANCE, false),
             fields.getIntOr(ServerConfig.BORE_FALLING_COLUMN, 0),
-            fields.getBooleanOr(ServerConfig.BORE_WATER_CHECK, false)
+            fields.getBooleanOr(ServerConfig.BORE_WATER_CHECK, false),
+            fields.getDoubleOr(ServerConfig.MIN_TURN_RADIUS, TrackwrightSettings.CREATE_TURN_RADIUS),
+            fields.getIntOr(ServerConfig.MAX_TURN_ANGLE, TrackwrightSettings.CREATE_TURN_ANGLE),
+            fields.getIntOr(ServerConfig.STEEPEST_CLIMB, 0),
+            fields.getBooleanOr(ServerConfig.SLOPED_S_BENDS, false)
         );
     }
 
