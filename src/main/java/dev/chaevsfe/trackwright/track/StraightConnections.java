@@ -49,6 +49,21 @@ public final class StraightConnections {
         return Math.abs(dx * heading1.z - dz * heading1.x) < TOLERANCE && Math.abs(dx * heading2.z - dz * heading2.x) < TOLERANCE;
     }
 
+    public static double sideways(@Nullable BezierConnection connection) {
+        if (connection == null) {
+            return 0;
+        }
+        Vec3 heading = horizontalUnit(connection.axes.getFirst());
+        if (heading == null) {
+            return 0;
+        }
+        Vec3 start1 = connection.starts.getFirst();
+        Vec3 start2 = connection.starts.getSecond();
+        double dx = start2.x - start1.x;
+        double dz = start2.z - start1.z;
+        return Math.abs(dx * heading.z - dz * heading.x);
+    }
+
     private static @Nullable Vec3 horizontalUnit(Vec3 vector) {
         double length = Math.sqrt(vector.x * vector.x + vector.z * vector.z);
         if (length < TOLERANCE) {
