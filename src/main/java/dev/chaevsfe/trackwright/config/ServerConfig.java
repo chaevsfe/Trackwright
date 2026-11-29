@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import com.zurrtum.create.infrastructure.config.AllConfigs;
 import com.zurrtum.create.infrastructure.config.CServer;
 import dev.chaevsfe.trackwright.Trackwright;
+import dev.chaevsfe.trackwright.track.GeometryRules;
 import net.fabricmc.loader.api.FabricLoader;
 
 import java.nio.file.Path;
@@ -78,7 +79,9 @@ public final class ServerConfig {
             settings.minTurnRadius(), settings.maxTurnAngle(), settings.steepestClimb(), settings.slopedSBends());
         Trackwright.LOGGER.info("Trackwright geometry: turns down to radius {} (times the gauge), up to {} degrees; the steepest a click Create refuses may be {}; sloped S-bends {}",
             settings.minTurnRadius(), settings.maxTurnAngle(),
-            settings.steepestClimb() == 0 ? "Create's own per family (45% for turns)" : settings.steepestClimb() + "% (or Create's own per family where that is steeper)",
+            settings.steepestClimb() > 0 ? settings.steepestClimb() + "% (or Create's own per family where that is steeper)"
+                : GeometryRules.steepTurnsLoosen(settings) ? "Create's own per family (45% for turns)"
+                : "Create's own per family (45% for turns; turns Create calls only too steep stay refused)",
             settings.slopedSBends() ? "on" : "off");
         int createLength = createLength();
         if (settings.extendConnectionLength()) {
