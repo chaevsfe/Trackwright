@@ -335,7 +335,11 @@ public record BorePlan(
             }
             if (!(state.getBlock() instanceof Fallable)) {
                 MinedView view = new MinedView(level, all).mining(under);
-                return !state.canSurvive(view, above) || !state.isFaceSturdy(view, above, Direction.DOWN);
+                if (!state.canSurvive(view, above)) {
+                    return true;
+                }
+                return !state.isFaceSturdy(view, above, Direction.DOWN)
+                    && (!state.isFaceSturdy(view, above, Direction.UP) || !standsAlone(level, all, under, above, state));
             }
             if (under.size() > cap) {
                 return true;
@@ -344,6 +348,14 @@ public record BorePlan(
             above = above.above();
         }
         return false;
+    }
+
+    private static boolean standsAlone(Level level, Set<BlockPos> all, List<BlockPos> under, BlockPos cell, BlockState state) {
+        List<BlockPos> around = new ArrayList<>(under);
+        for (Direction direction : Direction.Plane.HORIZONTAL) {
+            around.add(cell.relative(direction));
+        }
+        return state.canSurvive(new MinedView(level, all).mining(around), cell);
     }
 
     private record Falling(List<Column> columns, List<Column> refused, @Nullable BlockPos unloaded) {
