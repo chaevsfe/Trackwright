@@ -230,7 +230,7 @@ public record BorePlan(
                         continue;
                     }
                     boolean flatEnd = end != 0 && h > profile.up();
-                    if (flatEnd && opensAbove(level, pos, onPath, all, settings.boreFallingColumn())) {
+                    if (flatEnd && opensAbove(level, pos, onPath, all, settings.boreFallingColumn(), up - h)) {
                         break;
                     }
                     BlockState state = level.getBlockState(pos);
@@ -324,7 +324,7 @@ public record BorePlan(
             waterNext(level, all, rules.iceMelts()), rows, ends, input);
     }
 
-    private static boolean opensAbove(Level level, BlockPos pos, Set<BlockPos> onPath, Set<BlockPos> all, int cap) {
+    private static boolean opensAbove(Level level, BlockPos pos, Set<BlockPos> onPath, Set<BlockPos> all, int cap, int rest) {
         List<BlockPos> under = new ArrayList<>();
         under.add(pos);
         BlockPos above = pos.above();
@@ -341,10 +341,13 @@ public record BorePlan(
                 return !state.isFaceSturdy(view, above, Direction.DOWN)
                     && (!state.isFaceSturdy(view, above, Direction.UP) || !standsAlone(level, all, under, above, state));
             }
-            if (under.size() > cap) {
+            if (under.size() - rest > cap) {
                 return true;
             }
             under.add(above);
+            if (under.size() - 1 > rest && opensBeside(level, all, under, above)) {
+                return true;
+            }
             above = above.above();
         }
         return false;
@@ -356,6 +359,19 @@ public record BorePlan(
             around.add(cell.relative(direction));
         }
         return state.canSurvive(new MinedView(level, all).mining(around), cell);
+    }
+
+    private static boolean opensBeside(Level level, Set<BlockPos> all, List<BlockPos> under, BlockPos cell) {
+        Set<BlockPos> gone = new HashSet<>(all);
+        gone.addAll(under);
+        MinedView view = new MinedView(level, gone);
+        for (Direction direction : Direction.Plane.HORIZONTAL) {
+            BlockPos next = cell.relative(direction);
+            if (!gone.contains(next) && level.isLoaded(next) && open(level, gone, view, next, true)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private record Falling(List<Column> columns, List<Column> refused, @Nullable BlockPos unloaded) {
