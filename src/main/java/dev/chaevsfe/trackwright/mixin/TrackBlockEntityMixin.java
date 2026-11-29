@@ -37,4 +37,13 @@ public abstract class TrackBlockEntityMixin {
         UndoRecorder.beforeWrite(level, pos);
         return original.call(level, pos, state, flags);
     }
+
+    @WrapOperation(
+        method = "manageFakeTracksAlong",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;removeBlock(Lnet/minecraft/core/BlockPos;Z)Z")
+    )
+    private boolean trackwright$recordFakeTrackRemovalForUndo(Level level, BlockPos pos, boolean moving, Operation<Boolean> original) {
+        UndoRecorder.beforeWrite(level, pos);
+        return original.call(level, pos, moving);
+    }
 }
