@@ -37,4 +37,8 @@ public interface PlacementInfoExtension {
     @Nullable BlockPos trackwright$protectedAt();
 
     void trackwright$setProtectedAt(@Nullable BlockPos pos);
+
+    @Nullable Geometry trackwright$geometry();
+
+    void trackwright$setGeometry(@Nullable Geometry geometry);
 }

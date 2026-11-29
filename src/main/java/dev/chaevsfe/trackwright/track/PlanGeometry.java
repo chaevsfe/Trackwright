@@ -43,6 +43,34 @@ public final class PlanGeometry {
         return new Climb(end.y - start.y, run, steepest);
     }
 
+    public static double createStraightSteepest(int rise) {
+        int height = Math.abs(rise);
+        if (height == 0) {
+            return 0;
+        }
+        double needed = Math.max(height < 4 ? height * 4 : height * 3, 6);
+        int distance = 1;
+        while (Math.round(Math.sqrt((double) distance * distance + (double) height * height) + 1) < needed) {
+            distance++;
+        }
+        int run = distance - 1;
+        Vec3 start = Vec3.ZERO;
+        Vec3 end = new Vec3(run, height, 0);
+        double handle = end.distanceTo(start) / 3;
+        Vec3 control1 = start.add(handle, 0, 0);
+        Vec3 control2 = end.add(-handle, 0, 0);
+        double steepest = 0;
+        for (int i = 0; i <= CLIMB_SAMPLES; i++) {
+            float t = i / (float) CLIMB_SAMPLES;
+            Vec3 direction = VecHelper.bezierDerivative(start, end, control1, control2, t);
+            double across = Math.sqrt(direction.x * direction.x + direction.z * direction.z);
+            if (across > EPSILON) {
+                steepest = Math.max(steepest, Math.abs(direction.y) / across);
+            }
+        }
+        return steepest;
+    }
+
     public static double headingChange(@Nullable Vec3 axis1, @Nullable Vec3 axis2) {
         Vec3 heading1 = horizontalUnit(axis1);
         Vec3 heading2 = horizontalUnit(axis2 == null ? null : axis2.scale(-1));

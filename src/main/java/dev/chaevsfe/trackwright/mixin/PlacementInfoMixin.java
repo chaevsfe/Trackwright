@@ -4,6 +4,7 @@ import com.zurrtum.create.content.trains.track.TrackPlacement;
 import dev.chaevsfe.trackwright.track.BoreAccess;
 import dev.chaevsfe.trackwright.track.BorePlan;
 import dev.chaevsfe.trackwright.track.Gap;
+import dev.chaevsfe.trackwright.track.Geometry;
 import dev.chaevsfe.trackwright.track.PlacementInfoExtension;
 import net.minecraft.core.BlockPos;
 import org.jspecify.annotations.Nullable;
@@ -30,6 +31,8 @@ public abstract class PlacementInfoMixin implements PlacementInfoExtension {
     private @Nullable Gap trackwright$gap;
     @Unique
     private @Nullable BlockPos trackwright$protectedAt;
+    @Unique
+    private @Nullable Geometry trackwright$geometry;
 
     @Override
     public boolean trackwright$bridged() {
@@ -109,5 +112,15 @@ public abstract class PlacementInfoMixin implements PlacementInfoExtension {
     @Override
     public void trackwright$setProtectedAt(@Nullable BlockPos pos) {
         trackwright$protectedAt = pos == null ? null : pos.immutable();
+    }
+
+    @Override
+    public @Nullable Geometry trackwright$geometry() {
+        return trackwright$geometry;
+    }
+
+    @Override
+    public void trackwright$setGeometry(@Nullable Geometry geometry) {
+        trackwright$geometry = geometry;
     }
 }
