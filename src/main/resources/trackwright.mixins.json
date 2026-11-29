@@ -27,6 +27,7 @@
     "TrackBlockEntityMixin",
     "TrackBlockItemMixin",
     "TrackBlockMixin",
+    "TrackGeometryMixin",
     "TrackPaverMixin",
     "TrackPlacementMixin",
     "TrackTargetingBlockItemMixin",
