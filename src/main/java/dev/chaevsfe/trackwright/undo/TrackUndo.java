@@ -142,7 +142,7 @@ public final class TrackUndo {
 
     private static boolean unchanged(ServerLevel level, BlockPos pos, PlacementRecord.Cell cell) {
         BlockState now = level.getBlockState(pos);
-        if (BlockSnapshots.fake(cell.after)) {
+        if (BlockSnapshots.fake(cell.after) || BlockSnapshots.fake(cell.before) && cell.after.isAir()) {
             return BlockSnapshots.fake(now) || now.isAir();
         }
         return now == cell.after && BlockSnapshots.sameKey(cell.afterKey, BlockSnapshots.key(level, pos));
