@@ -61,6 +61,12 @@ public record BorePlan(
         public Rows without(int end) {
             return new Rows(slope, ends & ~end);
         }
+
+        public Rows reversed() {
+            int first = (ends & SlopeEnds.Reach.FIRST) != 0 ? SlopeEnds.Reach.SECOND : 0;
+            int second = (ends & SlopeEnds.Reach.SECOND) != 0 ? SlopeEnds.Reach.FIRST : 0;
+            return new Rows(slope, first | second);
+        }
     }
 
     public record Input(List<BlockPos> path, Set<BlockPos> blocked, Set<BlockPos> body, BoreBand.Line line, BoreProfile profile,
