@@ -226,6 +226,11 @@ public final class TrackUndo {
             }
             TrackPropagator.onRailRemoved(level, pos, level.getBlockState(pos));
         }
+        for (BlockPos pos : ends) {
+            if (level.getBlockEntity(pos) instanceof TrackBlockEntity track && track.isTilted()) {
+                track.tilt.undoSmoothing();
+            }
+        }
         for (int pass = 0; pass < 3; pass++) {
             for (BlockPos pos : restored) {
                 PlacementRecord.Cell cell = record.cells.get(pos);
