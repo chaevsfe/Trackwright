@@ -9,6 +9,7 @@ import com.zurrtum.create.content.trains.track.TrackMaterial;
 import com.zurrtum.create.content.trains.track.TrackPlacement;
 import com.zurrtum.create.content.trains.track.TrackPlacement.PlacementInfo;
 import com.zurrtum.create.infrastructure.component.ConnectingFrom;
+import dev.chaevsfe.trackwright.config.RemoteSettings;
 import dev.chaevsfe.trackwright.track.QuarterCircle;
 import dev.chaevsfe.trackwright.track.TrackItems;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
@@ -304,7 +305,7 @@ public final class RadiusLock {
     }
 
     public static int smallest(ItemStack stack) {
-        return QuarterCircle.smallestCorner(TrackMaterial.fromItem(stack.getItem()));
+        return QuarterCircle.smallestCorner(TrackMaterial.fromItem(stack.getItem()), RemoteSettings.get());
     }
 
     public static int largest() {
