@@ -45,6 +45,10 @@ public final class ServerConfig {
     public static final String STEEPEST_CLIMB = "steepestClimb";
     public static final String SLOPED_S_BENDS = "slopedSBends";
     private static final int CREATE_DEFAULT_LENGTH = 32;
+    private static final String TRUE_OR_FALSE = "true or false";
+    private static final String WHOLE_NUMBER = "a whole number";
+    private static final String NUMBER = "a number";
+    private static final String BORE_MODES = "one of off, survival, creative-only";
 
     private static volatile TrackwrightSettings current;
 
@@ -146,6 +150,39 @@ public final class ServerConfig {
         Integer turnAngle = JsonConfigFile.readInt(json, MAX_TURN_ANGLE);
         Integer steepest = JsonConfigFile.readInt(json, STEEPEST_CLIMB);
         Boolean slopedS = JsonConfigFile.readBoolean(json, SLOPED_S_BENDS);
+        unreadable(json, "", STRAIGHT_THROUGH_BLOCKS, straight, TRUE_OR_FALSE);
+        unreadable(json, "", EXTEND_CONNECTION_LENGTH, extend, TRUE_OR_FALSE);
+        unreadable(json, "", PROTECT_TRAIN_PASSENGERS, protect, TRUE_OR_FALSE);
+        unreadable(json, "", BORE_THROUGH_BLOCKS, boreText, BORE_MODES);
+        unreadable(json, "", BORE_WIDTH_MAX, widthMax, WHOLE_NUMBER);
+        unreadable(json, "", BORE_HEADROOM_MAX, headroomMax, WHOLE_NUMBER);
+        unreadable(json, "", BORE_PROFILE_DEFAULT, profileJson, "an object with left, right and up");
+        if (profileJson != null) {
+            unreadable(profileJson, BORE_PROFILE_DEFAULT + ".", LEFT, JsonConfigFile.readInt(profileJson, LEFT), WHOLE_NUMBER);
+            unreadable(profileJson, BORE_PROFILE_DEFAULT + ".", RIGHT, JsonConfigFile.readInt(profileJson, RIGHT), WHOLE_NUMBER);
+            unreadable(profileJson, BORE_PROFILE_DEFAULT + ".", UP, JsonConfigFile.readInt(profileJson, UP), WHOLE_NUMBER);
+        }
+        unreadable(json, "", BORE_LAVA_CHECK, lava, TRUE_OR_FALSE);
+        unreadable(json, "", BORE_MAX_HARDNESS, hardness, NUMBER);
+        unreadable(json, "", REFUSE_BLOCKED_TRACK_ENDS, refuseEnds, TRUE_OR_FALSE);
+        unreadable(json, "", PROTECT_TRACK_EQUIPMENT, equipment, TRUE_OR_FALSE);
+        unreadable(json, "", ROLLERS_SKIP_AIR_PAVING, airPaving, TRUE_OR_FALSE);
+        unreadable(json, "", ROLLERS_CLEAR_POWDER_SNOW, powderSnow, TRUE_OR_FALSE);
+        unreadable(json, "", ROLLERS_IGNORE_FLUIDS, fluids, TRUE_OR_FALSE);
+        unreadable(json, "", CONTRAPTION_CONTROLS_SCHEDULE, controls, TRUE_OR_FALSE);
+        unreadable(json, "", TRAIN_DRILLS_FULL_FACE, drillFace, TRUE_OR_FALSE);
+        unreadable(json, "", ROLLERS_NEED_GROUND, needGround, TRUE_OR_FALSE);
+        unreadable(json, "", ROLLER_RESHAPE, reshape, TRUE_OR_FALSE);
+        unreadable(json, "", CONTRAPTION_CONTROLS_HOTKEYS, hotkeys, TRUE_OR_FALSE);
+        unreadable(json, "", UNBREAKABLE_MARKERS, markersText, "one of off, operators, everyone");
+        unreadable(json, "", CLEAR_TRACK_BED, clearText, BORE_MODES);
+        unreadable(json, "", BORE_SLOPE_CLEARANCE, slopeClearance, TRUE_OR_FALSE);
+        unreadable(json, "", BORE_FALLING_COLUMN, fallingColumn, WHOLE_NUMBER);
+        unreadable(json, "", BORE_WATER_CHECK, waterCheck, TRUE_OR_FALSE);
+        unreadable(json, "", MIN_TURN_RADIUS, turnRadius, NUMBER);
+        unreadable(json, "", MAX_TURN_ANGLE, turnAngle, WHOLE_NUMBER);
+        unreadable(json, "", STEEPEST_CLIMB, steepest, WHOLE_NUMBER);
+        unreadable(json, "", SLOPED_S_BENDS, slopedS, TRUE_OR_FALSE);
         if (straight == null) {
             straight = defaults.straightThroughBlocks();
             complete = false;
@@ -381,6 +418,12 @@ public final class ServerConfig {
             JsonConfigFile.write(path, known, existing);
         }
         return settings;
+    }
+
+    private static void unreadable(JsonObject json, String prefix, String key, Object value, String kind) {
+        if (value == null && json.has(key)) {
+            Trackwright.LOGGER.warn("{}{} {} is not {}, using the default", prefix, key, json.get(key), kind);
+        }
     }
 
     private static boolean complete(JsonObject profile) {
