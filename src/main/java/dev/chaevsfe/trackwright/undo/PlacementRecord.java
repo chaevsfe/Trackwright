@@ -56,8 +56,16 @@ final class PlacementRecord {
             return kind == Kind.MINED;
         }
 
+        boolean marker() {
+            return placed() && BlockSnapshots.fake(after);
+        }
+
         boolean optional() {
-            return placed() && BlockSnapshots.fake(before) && (after.isAir() || after == before.getFluidState().createLegacyBlock());
+            return marker() || placed() && BlockSnapshots.fake(before) && (after.isAir() || after == before.getFluidState().createLegacyBlock());
+        }
+
+        boolean vacant(BlockState now) {
+            return BlockSnapshots.fake(now) || now.isAir() || now == after.getFluidState().createLegacyBlock();
         }
     }
 
