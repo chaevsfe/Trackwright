@@ -30,6 +30,7 @@
     "TrackBlockEntityMixin",
     "TrackBlockItemMixin",
     "TrackBlockMixin",
+    "TrackGeometryMixin",
     "TrackGraphAccessor",
     "TrackPaverMixin",
     "TrackPlacementMixin",

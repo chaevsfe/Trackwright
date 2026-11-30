@@ -10,6 +10,8 @@ import java.util.List;
 public interface PlacementInfoExtension {
     @Nullable BezierConnection trackwright$curve();
 
+    void trackwright$setCurve(@Nullable BezierConnection curve);
+
     boolean trackwright$valid();
 
     void trackwright$setValid(boolean valid);
@@ -59,4 +61,8 @@ public interface PlacementInfoExtension {
     @Nullable BlockPos trackwright$protectedAt();
 
     void trackwright$setProtectedAt(@Nullable BlockPos pos);
+
+    @Nullable Geometry trackwright$geometry();
+
+    void trackwright$setGeometry(@Nullable Geometry geometry);
 }

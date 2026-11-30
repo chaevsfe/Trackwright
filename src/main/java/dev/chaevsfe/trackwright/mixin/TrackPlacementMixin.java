@@ -9,6 +9,7 @@ import com.simibubi.create.content.trains.track.BezierConnection;
 import com.simibubi.create.content.trains.track.TrackPlacement;
 import dev.chaevsfe.trackwright.track.BridgePaving;
 import dev.chaevsfe.trackwright.track.ConnectionLength;
+import dev.chaevsfe.trackwright.track.GeometryRules;
 import dev.chaevsfe.trackwright.track.PlacementInfoExtension;
 import dev.chaevsfe.trackwright.track.PlacementRules;
 import dev.chaevsfe.trackwright.track.UnloadedStart;
@@ -181,6 +182,10 @@ public abstract class TrackPlacementMixin {
         @Local(name = "axis1") Vec3 axis1,
         @Local(name = "axis2") Vec3 axis2
     ) {
+        if (GeometryRules.refusedAgain(level, info, axis1, axis2)) {
+            cir.setReturnValue(GeometryRules.restore(info));
+            return;
+        }
         String refusal = PlacementRules.refusal(level, player, info, pos1, pos2, axis1, axis2);
         if (refusal != null) {
             ((PlacementInfoExtension) info).trackwright$setValid(false);
