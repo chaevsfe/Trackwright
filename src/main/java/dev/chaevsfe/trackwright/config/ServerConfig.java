@@ -39,6 +39,10 @@ public final class ServerConfig {
     public static final String BORE_SLOPE_CLEARANCE = "boreSlopeClearance";
     public static final String BORE_FALLING_COLUMN = "boreFallingColumn";
     public static final String BORE_WATER_CHECK = "boreWaterCheck";
+    public static final String MIN_TURN_RADIUS = "minTurnRadius";
+    public static final String MAX_TURN_ANGLE = "maxTurnAngle";
+    public static final String STEEPEST_CLIMB = "steepestClimb";
+    public static final String SLOPED_S_BENDS = "slopedSBends";
     private static final int CREATE_DEFAULT_LENGTH = 32;
 
     private static volatile TrackwrightSettings current;
@@ -65,12 +69,17 @@ public final class ServerConfig {
         synchronized (ServerConfig.class) {
             current = settings;
         }
-        Trackwright.LOGGER.info("Trackwright server settings: straightThroughBlocks={}, extendConnectionLength={}, protectTrainPassengers={}, boreThroughBlocks={}, boreWidthMax={}, boreHeadroomMax={}, boreProfileDefault={}, boreLavaCheck={}, boreMaxHardness={}, refuseBlockedTrackEnds={}, protectTrackEquipment={}, rollersSkipAirPaving={}, rollersClearPowderSnow={}, rollersIgnoreFluids={}, contraptionControlsSchedule={}, trainDrillsFullFace={}, rollersNeedGround={}, rollerReshape={}, contraptionControlsHotkeys={}, unbreakableMarkers={}, clearTrackBed={}, boreSlopeClearance={}, boreFallingColumn={}, boreWaterCheck={}",
+        Trackwright.LOGGER.info("Trackwright server settings: straightThroughBlocks={}, extendConnectionLength={}, protectTrainPassengers={}, boreThroughBlocks={}, boreWidthMax={}, boreHeadroomMax={}, boreProfileDefault={}, boreLavaCheck={}, boreMaxHardness={}, refuseBlockedTrackEnds={}, protectTrackEquipment={}, rollersSkipAirPaving={}, rollersClearPowderSnow={}, rollersIgnoreFluids={}, contraptionControlsSchedule={}, trainDrillsFullFace={}, rollersNeedGround={}, rollerReshape={}, contraptionControlsHotkeys={}, unbreakableMarkers={}, clearTrackBed={}, boreSlopeClearance={}, boreFallingColumn={}, boreWaterCheck={}, minTurnRadius={}, maxTurnAngle={}, steepestClimb={}, slopedSBends={}",
             settings.straightThroughBlocks(), settings.extendConnectionLength(), settings.protectTrainPassengers(), settings.boreThroughBlocks(),
             settings.boreWidthMax(), settings.boreHeadroomMax(), settings.boreProfileDefault(), settings.boreLavaCheck(), settings.boreMaxHardness(), settings.refuseBlockedTrackEnds(), settings.protectTrackEquipment(),
             settings.rollersSkipAirPaving(), settings.rollersClearPowderSnow(), settings.rollersIgnoreFluids(), settings.contraptionControlsSchedule(),
             settings.trainDrillsFullFace(), settings.rollersNeedGround(), settings.rollerReshape(), settings.contraptionControlsHotkeys(),
-            settings.unbreakableMarkers(), settings.clearTrackBed(), settings.boreSlopeClearance(), settings.boreFallingColumn(), settings.boreWaterCheck());
+            settings.unbreakableMarkers(), settings.clearTrackBed(), settings.boreSlopeClearance(), settings.boreFallingColumn(), settings.boreWaterCheck(),
+            settings.minTurnRadius(), settings.maxTurnAngle(), settings.steepestClimb(), settings.slopedSBends());
+        Trackwright.LOGGER.info("Trackwright geometry: turns down to radius {} (times the gauge), up to {} degrees; the steepest a click Create refuses may be {}; sloped S-bends {}",
+            settings.minTurnRadius(), settings.maxTurnAngle(),
+            settings.steepestClimb() == 0 ? "Create's own per family (45% for turns)" : settings.steepestClimb() + "% (or Create's own per family where that is steeper)",
+            settings.slopedSBends() ? "on" : "off");
         int createLength = createLength();
         if (settings.extendConnectionLength()) {
             Trackwright.LOGGER.info("Trackwright {}=true: track connections reach {} blocks; Create's maxTrackPlacementLength ({}) applies only with {} false in config/{}",
@@ -130,6 +139,10 @@ public final class ServerConfig {
         Boolean slopeClearance = JsonConfigFile.readBoolean(json, BORE_SLOPE_CLEARANCE);
         Integer fallingColumn = JsonConfigFile.readInt(json, BORE_FALLING_COLUMN);
         Boolean waterCheck = JsonConfigFile.readBoolean(json, BORE_WATER_CHECK);
+        Double turnRadius = JsonConfigFile.readDouble(json, MIN_TURN_RADIUS);
+        Integer turnAngle = JsonConfigFile.readInt(json, MAX_TURN_ANGLE);
+        Integer steepest = JsonConfigFile.readInt(json, STEEPEST_CLIMB);
+        Boolean slopedS = JsonConfigFile.readBoolean(json, SLOPED_S_BENDS);
         if (straight == null) {
             straight = defaults.straightThroughBlocks();
             complete = false;
@@ -292,8 +305,34 @@ public final class ServerConfig {
             waterCheck = defaults.boreWaterCheck();
             complete = false;
         }
+        if (turnRadius == null) {
+            turnRadius = defaults.minTurnRadius();
+            complete = false;
+        } else if (turnRadius != TrackwrightSettings.clampTurnRadius(turnRadius)) {
+            Trackwright.LOGGER.warn("{} {} is outside {}..{}, using {}", MIN_TURN_RADIUS, turnRadius, TrackwrightSettings.MIN_TURN_RADIUS_FLOOR,
+                TrackwrightSettings.CREATE_TURN_RADIUS, TrackwrightSettings.clampTurnRadius(turnRadius));
+        }
+        if (turnAngle == null) {
+            turnAngle = defaults.maxTurnAngle();
+            complete = false;
+        } else if (turnAngle != TrackwrightSettings.clampTurnAngle(turnAngle)) {
+            Trackwright.LOGGER.warn("{} {} is not {} or {}, using {}", MAX_TURN_ANGLE, turnAngle, TrackwrightSettings.CREATE_TURN_ANGLE,
+                TrackwrightSettings.WIDE_TURN_ANGLE, TrackwrightSettings.clampTurnAngle(turnAngle));
+        }
+        if (steepest == null) {
+            steepest = defaults.steepestClimb();
+            complete = false;
+        } else if (steepest != TrackwrightSettings.clampSteepestClimb(steepest)) {
+            Trackwright.LOGGER.warn("{} {} is outside 0..{}, using {}", STEEPEST_CLIMB, steepest, TrackwrightSettings.MAX_STEEPEST_CLIMB,
+                TrackwrightSettings.clampSteepestClimb(steepest));
+        }
+        if (slopedS == null) {
+            slopedS = defaults.slopedSBends();
+            complete = false;
+        }
         TrackwrightSettings settings = new TrackwrightSettings(straight, extend, TrackwrightSettings.reachFloor(extend), protect, bore, widthMax, headroomMax, profile, lava, hardness, refuseEnds,
-            equipment, airPaving, powderSnow, fluids, controls, drillFace, needGround, reshape, hotkeys, markers, clear, slopeClearance, fallingColumn, waterCheck);
+            equipment, airPaving, powderSnow, fluids, controls, drillFace, needGround, reshape, hotkeys, markers, clear, slopeClearance, fallingColumn, waterCheck,
+            turnRadius, turnAngle, steepest, slopedS);
         if (contents.writable() && !complete) {
             JsonObject known = new JsonObject();
             known.addProperty(STRAIGHT_THROUGH_BLOCKS, settings.straightThroughBlocks());
@@ -324,6 +363,10 @@ public final class ServerConfig {
             known.addProperty(BORE_SLOPE_CLEARANCE, settings.boreSlopeClearance());
             known.addProperty(BORE_FALLING_COLUMN, fallingColumn);
             known.addProperty(BORE_WATER_CHECK, settings.boreWaterCheck());
+            known.addProperty(MIN_TURN_RADIUS, turnRadius);
+            known.addProperty(MAX_TURN_ANGLE, turnAngle);
+            known.addProperty(STEEPEST_CLIMB, steepest);
+            known.addProperty(SLOPED_S_BENDS, settings.slopedSBends());
             JsonObject existing = json;
             if (migrated || legacyKey) {
                 existing = json.deepCopy();
