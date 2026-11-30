@@ -152,8 +152,10 @@ public final class ServerConfig {
         Boolean slopedS = JsonConfigFile.readBoolean(json, SLOPED_S_BENDS);
         unreadable(json, "", STRAIGHT_THROUGH_BLOCKS, straight, TRUE_OR_FALSE);
         unreadable(json, "", EXTEND_CONNECTION_LENGTH, extend, TRUE_OR_FALSE);
+        unreadable(json, "", MAX_CONNECTION_LENGTH, legacyLength, WHOLE_NUMBER);
         unreadable(json, "", PROTECT_TRAIN_PASSENGERS, protect, TRUE_OR_FALSE);
         unreadable(json, "", BORE_THROUGH_BLOCKS, boreText, BORE_MODES);
+        unreadable(json, "", BORE_HEADROOM, headroom, WHOLE_NUMBER);
         unreadable(json, "", BORE_WIDTH_MAX, widthMax, WHOLE_NUMBER);
         unreadable(json, "", BORE_HEADROOM_MAX, headroomMax, WHOLE_NUMBER);
         unreadable(json, "", BORE_PROFILE_DEFAULT, profileJson, "an object with left, right and up");
