@@ -141,8 +141,11 @@ public final class TrackUndo {
     }
 
     private static boolean unchanged(ServerLevel level, BlockPos pos, PlacementRecord.Cell cell) {
+        if (cell.optional()) {
+            return true;
+        }
         BlockState now = level.getBlockState(pos);
-        if (BlockSnapshots.fake(cell.after) || BlockSnapshots.fake(cell.before) && cell.after.isAir()) {
+        if (BlockSnapshots.fake(cell.after)) {
             return BlockSnapshots.fake(now) || now.isAir();
         }
         return now == cell.after && BlockSnapshots.sameKey(cell.afterKey, BlockSnapshots.key(level, pos));
@@ -153,6 +156,9 @@ public final class TrackUndo {
             return false;
         }
         BlockState now = level.getBlockState(pos);
+        if (cell.optional()) {
+            return now.isAir();
+        }
         if (cell.placed()) {
             return now != cell.before || !BlockSnapshots.sameKey(cell.beforeKey, BlockSnapshots.key(level, pos));
         }
