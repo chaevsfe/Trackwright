@@ -114,7 +114,7 @@ public final class UndoRecorder {
             for (BlockPos track : tracks) {
                 for (BlockPos next : BlockPos.betweenClosed(track.offset(-1, -1, -1), track.offset(1, 1, 1))) {
                     PlacementRecord.Cell cell = cells.get(next);
-                    if (cell != null && cell.placed() || !level.isLoaded(next)) {
+                    if (cell != null && cell.placed() && !cell.marker() || !level.isLoaded(next)) {
                         continue;
                     }
                     if (!(level.getBlockState(next).getBlock() instanceof ITrackBlock)) {

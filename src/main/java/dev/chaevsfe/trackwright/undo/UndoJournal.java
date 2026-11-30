@@ -165,7 +165,7 @@ public final class UndoJournal {
                 continue;
             }
             BlockState now = level.getBlockState(pos);
-            if (cell.placed() && BlockSnapshots.fake(cell.after) || cell.optional()) {
+            if (cell.optional()) {
                 continue;
             }
             boolean sameBlock = now.getBlock() == cell.after.getBlock();

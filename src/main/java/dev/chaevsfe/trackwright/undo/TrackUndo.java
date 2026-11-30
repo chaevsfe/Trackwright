@@ -145,9 +145,6 @@ public final class TrackUndo {
             return true;
         }
         BlockState now = level.getBlockState(pos);
-        if (BlockSnapshots.fake(cell.after)) {
-            return BlockSnapshots.fake(now) || now.isAir();
-        }
         return now == cell.after && BlockSnapshots.sameKey(cell.afterKey, BlockSnapshots.key(level, pos));
     }
 
@@ -156,7 +153,10 @@ public final class TrackUndo {
             return false;
         }
         BlockState now = level.getBlockState(pos);
-        if (cell.optional()) {
+        if (cell.marker() && !cell.vacant(now)) {
+            return false;
+        }
+        if (cell.optional() && !cell.marker()) {
             return cell.after.isAir() ? now.isAir() : now == cell.after;
         }
         if (cell.placed()) {
@@ -248,7 +248,7 @@ public final class TrackUndo {
                     continue;
                 }
                 BlockState now = level.getBlockState(pos);
-                if (now == cell.before) {
+                if (now == cell.before || cell.marker() && !cell.vacant(now)) {
                     continue;
                 }
                 level.setBlock(pos, cell.before, Block.UPDATE_ALL);
@@ -277,7 +277,8 @@ public final class TrackUndo {
         int off = 0;
         for (BlockPos pos : restored) {
             PlacementRecord.Cell cell = record.cells.get(pos);
-            if (cell.placed() && level.getBlockState(pos) != cell.before) {
+            BlockState now = level.getBlockState(pos);
+            if (cell.placed() && now != cell.before && (!cell.marker() || cell.vacant(now))) {
                 level.setBlock(pos, cell.before, Block.UPDATE_ALL);
                 if (level.getBlockState(pos) != cell.before) {
                     off++;
