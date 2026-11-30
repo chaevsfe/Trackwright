@@ -194,6 +194,10 @@ public final class GuideLines {
         BezierConnection curve = extension.trackwright$curve();
         if (curve != null) {
             double radius = PlanGeometry.tightestRadius(curve);
+            Geometry geometry = extension.trackwright$valid() ? GeometryRules.of(info) : null;
+            if (geometry != null && geometry.loosened() && Double.isFinite(geometry.shownFloor()) && radius < geometry.shownFloor()) {
+                radius = geometry.shownFloor();
+            }
             if (radius < STRAIGHT_RADIUS) {
                 lines.add(counted("trackwright.guide.radius", "trackwright.guide.radius_one", number(radius)));
             }
