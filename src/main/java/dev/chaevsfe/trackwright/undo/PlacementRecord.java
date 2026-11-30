@@ -55,6 +55,10 @@ final class PlacementRecord {
         boolean mined() {
             return kind == Kind.MINED;
         }
+
+        boolean optional() {
+            return placed() && BlockSnapshots.fake(before) && after.isAir();
+        }
     }
 
     final ResourceKey<Level> dimension;
