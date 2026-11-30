@@ -49,7 +49,7 @@ public final class QuarterCircle {
     }
 
     public static int smallestCorner(@Nullable TrackMaterial material) {
-        return (int) Math.ceil(MIN_TURN * BoreProfiles.gaugeWidth(material) + TURN_MARGIN - EPSILON);
+        return (int) Math.ceil(MIN_TURN * Gauge.factor(material) + TURN_MARGIN - EPSILON);
     }
 
     public static int smallestCorner(@Nullable TrackMaterial material, @Nullable TrackwrightSettings settings) {
