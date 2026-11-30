@@ -11,6 +11,7 @@ import com.simibubi.create.content.trains.track.TrackPlacement;
 import com.simibubi.create.content.trains.track.TrackPlacement.ConnectingFrom;
 import com.simibubi.create.content.trains.track.TrackPlacement.PlacementInfo;
 import dev.chaevsfe.trackwright.client.TrackwrightClient;
+import dev.chaevsfe.trackwright.config.RemoteSettings;
 import dev.chaevsfe.trackwright.track.PlacementInfoExtension;
 import dev.chaevsfe.trackwright.track.QuarterCircle;
 import net.minecraft.ChatFormatting;
@@ -308,7 +309,7 @@ public final class RadiusLock {
     }
 
     public static int smallest(ItemStack stack) {
-        return QuarterCircle.smallestCorner(TrackMaterial.fromItem(stack.getItem()));
+        return QuarterCircle.smallestCorner(TrackMaterial.fromItem(stack.getItem()), RemoteSettings.get());
     }
 
     public static int largest() {

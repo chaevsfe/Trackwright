@@ -3,6 +3,7 @@ package dev.chaevsfe.trackwright.track;
 import com.simibubi.create.content.trains.track.BezierConnection;
 import com.simibubi.create.content.trains.track.TrackMaterial;
 import com.simibubi.create.content.trains.track.TrackPlacement.PlacementInfo;
+import dev.chaevsfe.trackwright.config.TrackwrightSettings;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -49,6 +50,13 @@ public final class QuarterCircle {
 
     public static int smallestCorner(@Nullable TrackMaterial material) {
         return (int) Math.ceil(MIN_TURN * BoreProfiles.gaugeWidth(material) + TURN_MARGIN - EPSILON);
+    }
+
+    public static int smallestCorner(@Nullable TrackMaterial material, @Nullable TrackwrightSettings settings) {
+        if (settings == null || !GeometryRules.tightens(settings)) {
+            return smallestCorner(material);
+        }
+        return (int) Math.ceil((settings.minTurnRadius() - GeometryRules.FLOOR_MARGIN) * Gauge.factor(material) + 0.5 - EPSILON);
     }
 
     public static int largestCorner(int reach) {

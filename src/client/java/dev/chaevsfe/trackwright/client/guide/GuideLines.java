@@ -12,11 +12,14 @@ import dev.chaevsfe.trackwright.track.BoreAccess;
 import dev.chaevsfe.trackwright.track.BorePlan;
 import dev.chaevsfe.trackwright.track.ConnectionLength;
 import dev.chaevsfe.trackwright.track.Gap;
+import dev.chaevsfe.trackwright.track.Geometry;
+import dev.chaevsfe.trackwright.track.GeometryRules;
 import dev.chaevsfe.trackwright.track.Messages;
 import dev.chaevsfe.trackwright.track.PlacementInfoExtension;
 import dev.chaevsfe.trackwright.track.PlanGeometry;
 import dev.chaevsfe.trackwright.track.QuarterCircle;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -37,6 +40,7 @@ public final class GuideLines {
     );
     private static final Set<String> COST_KNOWN = Set.of("track.not_enough_tracks", "track.not_enough_pavement");
     private static final double STRAIGHT_RADIUS = 1000;
+    private static final String SLOPE_TURN = "track.slope_turn";
 
     private GuideLines() {
     }
@@ -108,12 +112,14 @@ public final class GuideLines {
             }
             if (valid || message != null && !BEFORE_GEOMETRY.contains(message)) {
                 addGeometry(lines, info, dx, dz);
+                addVerdict(lines, info);
             }
             if (valid) {
                 PlanGeometry.Climb climb = PlanGeometry.climb(extension.trackwright$curve(), dx, dy, dz);
                 boolean climbs = Math.abs(climb.rise()) >= 0.05;
                 if (climbs) {
                     addClimb(lines, climb);
+                    addJoin(lines, info, extras);
                 }
                 if (extras.radius() == null) {
                     lockNamed = addShape(lines, info, extras, climbs && inLine(info, dx, dz));
@@ -190,6 +196,38 @@ public final class GuideLines {
             double radius = PlanGeometry.tightestRadius(curve);
             if (radius < STRAIGHT_RADIUS) {
                 lines.add(counted("trackwright.guide.radius", "trackwright.guide.radius_one", number(radius)));
+            }
+        }
+    }
+
+    private static void addVerdict(List<Component> lines, PlacementInfo info) {
+        PlacementInfoExtension extension = (PlacementInfoExtension) info;
+        Geometry geometry = GeometryRules.of(info);
+        if (geometry != null) {
+            if (extension.trackwright$valid() && geometry.loosened()) {
+                lines.add(Component.translatable("trackwright.guide.loosened").withStyle(ChatFormatting.AQUA));
+            }
+            int failed = geometry.failed();
+            if ((failed & Geometry.FAILED_R) != 0 && Double.isFinite(geometry.shownFloor())) {
+                lines.add(line("trackwright.guide.floor_radius", number(geometry.shownFloor())).copy().withStyle(ChatFormatting.YELLOW));
+            }
+            if ((failed & Geometry.FAILED_C) != 0 && Double.isFinite(geometry.cap())) {
+                lines.add(line("trackwright.guide.floor_climb", Math.round(geometry.cap() * 100) + "%").copy().withStyle(ChatFormatting.YELLOW));
+            }
+            if ((failed & Geometry.FAILED_J) != 0) {
+                lines.add(Component.translatable("trackwright.guide.trains_stuck").withStyle(ChatFormatting.YELLOW));
+            }
+        }
+        if (SLOPE_TURN.equals(extension.trackwright$message())) {
+            lines.add(Component.translatable("trackwright.guide.slope_turn_hint").withStyle(ChatFormatting.GRAY));
+        }
+    }
+
+    private static void addJoin(List<Component> lines, PlacementInfo info, PlanExtras extras) {
+        switch (JointPreview.of(Minecraft.getInstance().level, info, extras)) {
+            case SMOOTH -> lines.add(Component.translatable("trackwright.guide.joins_smoothly").withStyle(ChatFormatting.GRAY));
+            case HOLD -> lines.add(hold("trackwright.guide.hold_join", "trackwright.guide.hold_join_lock"));
+            case NONE -> {
             }
         }
     }
