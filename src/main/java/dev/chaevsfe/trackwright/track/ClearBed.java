@@ -240,9 +240,10 @@ public final class ClearBed {
             refuse(player, ClearMessages.component(ClearMessages.NOTHING));
             return;
         }
-        if (sameConnection && !offer.rows().equals(bore.rows())) {
+        BorePlan.Rows offeredRows = !sameConnection ? null : offer.track().equals(plan.track()) ? offer.rows() : offer.rows().reversed();
+        if (offeredRows != null && !offeredRows.equals(bore.rows())) {
             ClearBedPlan offered = ClearBedPlan.of(level, track.getBlockPos(), connection, player.getMainHandItem(), player.isCreative(), profile,
-                settings, offer.rows());
+                settings, offeredRows);
             if (offered.hash() == offer.hash() && offered.bore().problem() == null && !offered.bore().cells().isEmpty()
                 && BlockMiner.checkPermission(level, player, offered.bore().cells(), InteractionHand.MAIN_HAND) == null) {
                 OFFERS.remove(id);
