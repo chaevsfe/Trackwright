@@ -157,7 +157,7 @@ public final class TrackUndo {
         }
         BlockState now = level.getBlockState(pos);
         if (cell.optional()) {
-            return now.isAir();
+            return cell.after.isAir() ? now.isAir() : now == cell.after;
         }
         if (cell.placed()) {
             return now != cell.before || !BlockSnapshots.sameKey(cell.beforeKey, BlockSnapshots.key(level, pos));

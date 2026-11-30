@@ -57,7 +57,7 @@ final class PlacementRecord {
         }
 
         boolean optional() {
-            return placed() && BlockSnapshots.fake(before) && after.isAir();
+            return placed() && BlockSnapshots.fake(before) && (after.isAir() || after == before.getFluidState().createLegacyBlock());
         }
     }
 
