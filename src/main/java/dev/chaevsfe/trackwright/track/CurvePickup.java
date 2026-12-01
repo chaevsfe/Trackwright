@@ -256,7 +256,12 @@ public final class CurvePickup {
             refuse(player, PickupMessages.component(PickupMessages.WRONG_TRACK, new ItemStack(primary.getMaterial().asItem()).getHoverName()));
             return;
         }
-        if (UndoJournal.unsettledHolds(level, primaryEnd, secondaryEnd)) {
+        Map<BlockPos, List<BlockPos>> partners = partners(level, primaryEnd, secondaryEnd);
+        Set<BlockPos> touched = new LinkedHashSet<>(List.of(primaryEnd, secondaryEnd));
+        for (List<BlockPos> others : partners.values()) {
+            touched.addAll(others);
+        }
+        if (UndoJournal.unsettledHolds(level, primaryEnd, secondaryEnd, touched)) {
             refuse(player, PickupMessages.component(PickupMessages.NOT_READY));
             return;
         }
@@ -265,7 +270,6 @@ public final class CurvePickup {
             refuse(player, PickupMessages.component(canStart(level, free, keep) ? PickupMessages.KEPT_END : PickupMessages.KEPT_END_BOTH));
             return;
         }
-        Map<BlockPos, List<BlockPos>> partners = partners(level, primaryEnd, secondaryEnd);
         for (List<BlockPos> others : partners.values()) {
             for (BlockPos other : others) {
                 if (!level.isLoaded(other)) {
