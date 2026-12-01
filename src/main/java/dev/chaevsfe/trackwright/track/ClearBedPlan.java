@@ -58,12 +58,14 @@ public record ClearBedPlan(BlockPos track, BlockPos target, BorePlan bore, long 
                 }
                 continue;
             }
+            BlockPos bed = body.beds().get(cell);
             if (PathCells.blocks(level.getBlockState(cell))) {
                 blocked.add(cell);
-                BlockPos bed = body.beds().get(cell);
                 if (bed != null) {
                     beds.add(bed);
                 }
+            } else if (bed != null && loaded(level, bed) && level.getBlockState(bed).isAir()) {
+                beds.add(bed);
             }
         }
         for (BlockPos bed : beds) {
