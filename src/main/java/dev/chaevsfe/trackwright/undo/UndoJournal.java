@@ -12,6 +12,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayDeque;
+import java.util.Collection;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -118,7 +119,7 @@ public final class UndoJournal {
         }
     }
 
-    public static boolean unsettledHolds(ServerLevel level, BlockPos first, BlockPos second) {
+    public static boolean unsettledHolds(ServerLevel level, BlockPos first, BlockPos second, Collection<BlockPos> touched) {
         for (Deque<UndoEntry> journal : JOURNALS.values()) {
             for (UndoEntry entry : journal) {
                 if (entry.settled || !(entry instanceof PlacementRecord record) || !record.dimension.equals(level.dimension())) {
@@ -128,6 +129,12 @@ public final class UndoJournal {
                 Set<BlockPos> fromSecond = record.newCurves.get(second);
                 if (fromFirst != null && fromFirst.contains(second) || fromSecond != null && fromSecond.contains(first)) {
                     return true;
+                }
+                for (BlockPos pos : touched) {
+                    PlacementRecord.Cell cell = record.cells.get(pos);
+                    if (cell != null && cell.placed()) {
+                        return true;
+                    }
                 }
             }
         }
