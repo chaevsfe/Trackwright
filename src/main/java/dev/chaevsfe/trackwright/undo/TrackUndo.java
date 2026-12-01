@@ -52,8 +52,8 @@ public final class TrackUndo {
     }
 
     public static Result undo(ServerPlayer player) {
-        PlacementRecord record = UndoJournal.newest(player);
-        if (record == null) {
+        UndoEntry entry = UndoJournal.newest(player);
+        if (!(entry instanceof PlacementRecord record)) {
             return refused(UndoMessages.NOTHING);
         }
         String refusal = refusal(player, record);

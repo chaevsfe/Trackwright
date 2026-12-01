@@ -4,6 +4,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.item.ItemStack;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -60,9 +61,17 @@ public final class UndoMessages {
     }
 
     static MutableComponent done(List<ItemStack> returned) {
+        MutableComponent items = items(returned);
+        if (items == null) {
+            return text(DONE).withStyle(ChatFormatting.GREEN);
+        }
+        return text(RETURNED, items).withStyle(ChatFormatting.GREEN);
+    }
+
+    public static @Nullable MutableComponent items(List<ItemStack> stacks) {
         List<ItemStack> kinds = new ArrayList<>();
         List<Integer> counts = new ArrayList<>();
-        for (ItemStack stack : returned) {
+        for (ItemStack stack : stacks) {
             int index = -1;
             for (int i = 0; i < kinds.size(); i++) {
                 if (ItemStack.isSameItemSameComponents(kinds.get(i), stack)) {
@@ -78,7 +87,7 @@ public final class UndoMessages {
             }
         }
         if (kinds.isEmpty()) {
-            return text(DONE).withStyle(ChatFormatting.GREEN);
+            return null;
         }
         MutableComponent items = Component.empty();
         for (int i = 0; i < kinds.size(); i++) {
@@ -87,6 +96,6 @@ public final class UndoMessages {
             }
             items.append(text(ITEMS, Component.literal(Integer.toString(counts.get(i))), kinds.get(i).getHoverName()));
         }
-        return text(RETURNED, items).withStyle(ChatFormatting.GREEN);
+        return items;
     }
 }
