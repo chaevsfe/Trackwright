@@ -38,7 +38,7 @@ public final class UndoMessages {
         Map.entry(DONE, "Undid your last track placement"),
         Map.entry(RETURNED, "Undid your last track placement and returned %s"),
         Map.entry(ITEMS, "%s %s"),
-        Map.entry(NOTHING, "Nothing to undo: no track laid by you in the last 2 minutes"),
+        Map.entry(NOTHING, "Nothing to undo: no track laid or picked up by you in the last 2 minutes"),
         Map.entry(OTHER_DIMENSION, "Your last track placement is in another dimension"),
         Map.entry(NOT_LOADED, "Part of your last track placement is not loaded"),
         Map.entry(TOO_FAR, "Walk closer to your last track placement to undo it"),
