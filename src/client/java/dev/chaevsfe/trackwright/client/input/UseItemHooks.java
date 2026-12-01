@@ -3,6 +3,7 @@ package dev.chaevsfe.trackwright.client.input;
 import com.zurrtum.create.client.content.trains.track.TrackBlockOutline;
 import com.zurrtum.create.client.content.trains.track.TrackBlockOutline.BezierPointSelection;
 import dev.chaevsfe.trackwright.client.guide.ClearBedPreview;
+import dev.chaevsfe.trackwright.client.guide.PickupPreview;
 import dev.chaevsfe.trackwright.client.guide.RadiusLock;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -16,10 +17,16 @@ public final class UseItemHooks {
         if (player == null || player.isSpectator() || mc.level == null || mc.hitResult == null) {
             return false;
         }
+        if (PickupPreview.holding(player)) {
+            return true;
+        }
         if (CreateClickFirst.contraptionHit(mc)) {
             return false;
         }
         BezierPointSelection curve = TrackBlockOutline.result;
+        if (curve != null && PickupPreview.beforeUseItem(mc, player, curve)) {
+            return true;
+        }
         if (curve == null && RadiusLock.beforeUseItem(mc, player)) {
             return true;
         }
