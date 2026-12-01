@@ -55,6 +55,7 @@ public record SettingsPayload(int version, CompoundTag fields) implements Custom
         fields.putInt(ServerConfig.MAX_TURN_ANGLE, settings.maxTurnAngle());
         fields.putInt(ServerConfig.STEEPEST_CLIMB, settings.steepestClimb());
         fields.putBoolean(ServerConfig.SLOPED_S_BENDS, settings.slopedSBends());
+        fields.putBoolean(ServerConfig.PICK_UP_CONNECTIONS, settings.pickUpConnections());
         return new SettingsPayload(VERSION, fields);
     }
 
@@ -106,7 +107,8 @@ public record SettingsPayload(int version, CompoundTag fields) implements Custom
             TagReads.doubleOr(fields, ServerConfig.MIN_TURN_RADIUS, TrackwrightSettings.CREATE_TURN_RADIUS),
             TagReads.intOr(fields, ServerConfig.MAX_TURN_ANGLE, TrackwrightSettings.CREATE_TURN_ANGLE),
             TagReads.intOr(fields, ServerConfig.STEEPEST_CLIMB, 0),
-            TagReads.booleanOr(fields, ServerConfig.SLOPED_S_BENDS, false)
+            TagReads.booleanOr(fields, ServerConfig.SLOPED_S_BENDS, false),
+            TagReads.booleanOr(fields, ServerConfig.PICK_UP_CONNECTIONS, false)
         );
     }
 
