@@ -329,6 +329,15 @@ public final class CurvePickup {
                 entity.tilt.undoSmoothing();
             }
         }
+        for (Map.Entry<BlockPos, List<BlockPos>> entry : partners.entrySet()) {
+            for (BlockPos other : entry.getValue()) {
+                BezierConnection here = copy(level, entry.getKey(), other);
+                BezierConnection there = copy(level, other, entry.getKey());
+                if (here != null && there != null) {
+                    SnrConnections.copy(here, there);
+                }
+            }
+        }
         List<ItemStack> refund = player.isCreative() ? List.of() : Refunds.capture(player, () -> paid.addItemsToPlayer(player));
         ItemStack now = player.getMainHandItem();
         ConnectingFrom written = null;
