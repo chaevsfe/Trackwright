@@ -203,6 +203,10 @@ public final class CurvePickup {
                 payload.version(), PickupPayload.VERSION);
         }
         TrackwrightSettings settings = ServerConfig.get();
+        if (!settings.pickUpConnections()) {
+            refuse(player, PickupMessages.component(PickupMessages.OFF));
+            return;
+        }
         if (player instanceof DeployerPlayer || !player.isAlive() || player.isSpectator()) {
             return;
         }

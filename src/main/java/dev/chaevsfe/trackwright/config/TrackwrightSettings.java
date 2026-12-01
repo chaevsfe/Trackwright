@@ -29,7 +29,8 @@ public record TrackwrightSettings(
     double minTurnRadius,
     int maxTurnAngle,
     int steepestClimb,
-    boolean slopedSBends
+    boolean slopedSBends,
+    boolean pickUpConnections
 ) {
     public static final int MIN_CONNECTION_LENGTH = 16;
     public static final int MAX_CONNECTION_LENGTH = 128;
@@ -46,7 +47,7 @@ public record TrackwrightSettings(
     public static final TrackwrightSettings DEFAULTS = new TrackwrightSettings(
         true, true, MAX_CONNECTION_LENGTH, true, BoreMode.SURVIVAL, 5, 3, BoreProfile.DEFAULT, true, 0, true,
         true, true, false, false, true, true, false, true, true, MarkerMode.OFF, BoreMode.SURVIVAL, true, 8, false,
-        DEFAULT_TURN_RADIUS, WIDE_TURN_ANGLE, 0, true
+        DEFAULT_TURN_RADIUS, WIDE_TURN_ANGLE, 0, true, true
     );
 
     public TrackwrightSettings {

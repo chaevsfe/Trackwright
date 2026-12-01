@@ -4,6 +4,7 @@ import dev.chaevsfe.trackwright.actors.TrainControls;
 import dev.chaevsfe.trackwright.config.ServerConfig;
 import dev.chaevsfe.trackwright.track.BoreProfiles;
 import dev.chaevsfe.trackwright.track.ClearBed;
+import dev.chaevsfe.trackwright.track.CurvePickup;
 import dev.chaevsfe.trackwright.undo.TrackUndo;
 import dev.chaevsfe.trackwright.undo.UndoJournal;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -24,6 +25,7 @@ public final class TrackwrightNetwork {
         PayloadTypeRegistry.serverboundPlay().register(PlacementPayload.TYPE, PlacementPayload.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(ClearBedPayload.TYPE, ClearBedPayload.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(TrainControlPayload.TYPE, TrainControlPayload.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(PickupPayload.TYPE, PickupPayload.STREAM_CODEC);
         ServerPlayNetworking.registerGlobalReceiver(PlacementPayload.TYPE, (payload, context) -> {
             ServerPlayer player = context.player();
             BoreProfiles.Request request = payload.request();
@@ -32,6 +34,10 @@ public final class TrackwrightNetwork {
         ServerPlayNetworking.registerGlobalReceiver(ClearBedPayload.TYPE, (payload, context) -> {
             ServerPlayer player = context.player();
             context.server().execute(() -> ClearBed.request(player, payload));
+        });
+        ServerPlayNetworking.registerGlobalReceiver(PickupPayload.TYPE, (payload, context) -> {
+            ServerPlayer player = context.player();
+            context.server().execute(() -> CurvePickup.request(player, payload));
         });
         ServerPlayNetworking.registerGlobalReceiver(UndoPayload.TYPE, (payload, context) -> {
             ServerPlayer player = context.player();
