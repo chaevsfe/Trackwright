@@ -8,6 +8,8 @@ import dev.chaevsfe.trackwright.client.controls.TrainControlKeys;
 import dev.chaevsfe.trackwright.client.guide.ActionBarHold;
 import dev.chaevsfe.trackwright.client.guide.BoreShaping;
 import dev.chaevsfe.trackwright.client.guide.ClearBedPreview;
+import dev.chaevsfe.trackwright.client.guide.PickupPreview;
+import dev.chaevsfe.trackwright.client.guide.PickupPreview;
 import dev.chaevsfe.trackwright.client.guide.RadiusLock;
 import dev.chaevsfe.trackwright.client.guide.TrackGuide;
 import dev.chaevsfe.trackwright.client.guide.TrackGuideHud;
@@ -23,6 +25,7 @@ import dev.chaevsfe.trackwright.network.TrackwrightNetwork;
 import dev.chaevsfe.trackwright.track.BoreProfiles;
 import dev.chaevsfe.trackwright.track.Messages;
 import dev.chaevsfe.trackwright.track.PassengerProtection;
+import dev.chaevsfe.trackwright.track.PickupMessages;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
@@ -68,7 +71,7 @@ public final class TrackwrightClient {
         game.addListener(ClientPlayerNetworkEvent.LoggingIn.class, event -> reset());
         game.addListener(ClientPlayerNetworkEvent.LoggingOut.class, event -> reset());
         game.addListener(EventPriority.LOWEST, false, ClientChatReceivedEvent.System.class, event -> {
-            if (event.isOverlay() && Messages.isOwnOverlay(event.getMessage())) {
+            if (event.isOverlay() && (Messages.isOwnOverlay(event.getMessage()) || PickupMessages.isOwn(event.getMessage()))) {
                 ActionBarHold.start();
             }
         });
@@ -80,12 +83,14 @@ public final class TrackwrightClient {
             UndoKey.tick(mc);
             BoreShaping.tick(mc);
             ClearBedPreview.tick(mc);
+            PickupPreview.tick(mc);
             TrainControlKeys.tick(mc);
             ClientMarkers.tick(mc);
         });
         game.addListener(ItemTooltipEvent.class, event -> ClientMarkers.tooltip(event.getItemStack(), event.getToolTip()));
         game.addListener(EventPriority.LOWEST, false, PlayerInteractEvent.RightClickBlock.class, WidestTurnLock::beforeBlockUse);
         game.addListener(EventPriority.LOWEST, false, PlayerInteractEvent.RightClickBlock.class, BoreShaping::beforeBlockUse);
+        game.addListener(EventPriority.HIGH, false, InputEvent.InteractionKeyMappingTriggered.class, PickupPreview::onUseKey);
         game.addListener(EventPriority.LOWEST, false, InputEvent.InteractionKeyMappingTriggered.class, UseItemHooks::onUseKey);
         game.addListener(InputEvent.MouseScrollingEvent.class, event -> {
             double wheel = event.getScrollDeltaY() != 0 ? event.getScrollDeltaY() : -event.getScrollDeltaX();
@@ -127,6 +132,7 @@ public final class TrackwrightClient {
         BoreShaping.reset();
         RadiusLock.reset();
         ClearBedPreview.reset();
+        PickupPreview.reset();
         TrainControlKeys.reset();
         ClientMarkers.reset();
     }

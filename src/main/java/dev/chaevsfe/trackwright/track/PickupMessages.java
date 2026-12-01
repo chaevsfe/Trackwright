@@ -26,6 +26,7 @@ public final class PickupMessages {
     public static final String TRAIN = "trackwright.pickup.train";
     public static final String PROTECTED = "trackwright.pickup.protected";
     public static final String NOT_READY = "trackwright.pickup.not_ready";
+    public static final String NEEDS_SERVER = "trackwright.guide.pickup_needs_server";
 
     private static final Map<String, String> FALLBACKS = Map.ofEntries(
         Map.entry(DONE, "Picked up the track and got %s back; let go of sneak to place its free end"),
@@ -46,7 +47,8 @@ public final class PickupMessages {
         Map.entry(POINT_OTHER, "track equipment"),
         Map.entry(TRAIN, "A train is on or next to this track"),
         Map.entry(PROTECTED, "This track is protected"),
-        Map.entry(NOT_READY, "This track was just laid; try again in a moment")
+        Map.entry(NOT_READY, "This track was just laid; try again in a moment"),
+        Map.entry(NEEDS_SERVER, "Picking up track needs a newer Trackwright on the server")
     );
 
     private PickupMessages() {

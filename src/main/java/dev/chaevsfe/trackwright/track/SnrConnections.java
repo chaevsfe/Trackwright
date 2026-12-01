@@ -1,6 +1,7 @@
 package dev.chaevsfe.trackwright.track;
 
 import com.simibubi.create.content.trains.track.BezierConnection;
+import net.minecraft.world.level.block.Block;
 import org.jspecify.annotations.Nullable;
 
 import java.lang.reflect.Method;
@@ -27,6 +28,18 @@ public final class SnrConnections {
             casingSet.invoke(to, casingGet.invoke(from));
             alternateSet.invoke(to, alternateGet.invoke(from));
         } catch (ReflectiveOperationException | IllegalArgumentException ignored) {
+        }
+    }
+
+    public static @Nullable Block casing(BezierConnection connection) {
+        Method get = method(connection, CASING_GET, 0);
+        if (get == null) {
+            return null;
+        }
+        try {
+            return get.invoke(connection) instanceof Block block ? block : null;
+        } catch (ReflectiveOperationException | IllegalArgumentException e) {
+            return null;
         }
     }
 

@@ -15,6 +15,7 @@ import dev.chaevsfe.trackwright.track.Gap;
 import dev.chaevsfe.trackwright.track.PlacementInfoExtension;
 import net.createmod.catnip.outliner.Outliner;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
@@ -221,8 +222,23 @@ public final class TrackGuide {
         }
         ConnectingFrom from = stack.get(AllDataComponents.TRACK_CONNECTING_FROM);
         if (from == null) {
+            List<Component> pickup = PickupPreview.lines();
+            if (!pickup.isEmpty()) {
+                return pickup;
+            }
             return UndoKey.live() && UndoKey.bound() ? GuideLines.undoHint() : List.of();
         }
+        List<Component> lines = placementLines(player, stack, from);
+        List<Component> picked = player instanceof LocalPlayer local && stack == player.getMainHandItem() ? PickupPreview.afterLines(local, from) : List.of();
+        if (picked.isEmpty()) {
+            return lines;
+        }
+        List<Component> joined = new ArrayList<>(lines);
+        joined.addAll(picked);
+        return joined;
+    }
+
+    private static List<Component> placementLines(Player player, ItemStack stack, ConnectingFrom from) {
         int walkCloser = AimHelp.walkCloser();
         Planned current = planned;
         List<Component> shaping = BoreShaping.guideLines(player);
