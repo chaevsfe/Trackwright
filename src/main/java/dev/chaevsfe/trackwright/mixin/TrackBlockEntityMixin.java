@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.simibubi.create.content.trains.track.BezierConnection;
 import com.simibubi.create.content.trains.track.TrackBlockEntity;
+import dev.chaevsfe.trackwright.track.CurvePickup;
 import dev.chaevsfe.trackwright.track.LoadedColumns;
 import dev.chaevsfe.trackwright.undo.UndoRecorder;
 import net.createmod.catnip.data.Pair;
@@ -13,11 +14,21 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.Map;
 
 @Mixin(TrackBlockEntity.class)
 public abstract class TrackBlockEntityMixin {
+    @Inject(method = "removeConnection", at = @At("HEAD"))
+    private void trackwright$keepTiltOfLastConnection(BlockPos target, CallbackInfo ci) {
+        TrackBlockEntity self = (TrackBlockEntity) (Object) this;
+        if (self.isTilted() && self.getConnections().size() == 1 && self.getConnections().containsKey(target)) {
+            CurvePickup.emptied(self);
+        }
+    }
+
     @WrapOperation(
         method = "manageFakeTracksAlong",
         at = @At(value = "INVOKE", target = "Lcom/simibubi/create/content/trains/track/BezierConnection;rasterise()Ljava/util/Map;")

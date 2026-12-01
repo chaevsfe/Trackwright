@@ -10,6 +10,7 @@ import com.simibubi.create.content.trains.track.BezierConnection;
 import com.simibubi.create.content.trains.track.ITrackBlock;
 import com.simibubi.create.content.trains.track.TrackBlock;
 import com.simibubi.create.content.trains.track.TrackBlockEntity;
+import com.simibubi.create.content.trains.track.TrackBlockEntityTilt;
 import com.simibubi.create.content.trains.track.TrackBlockItem;
 import com.simibubi.create.content.trains.track.TrackMaterial;
 import com.simibubi.create.content.trains.track.TrackPlacement.ConnectingFrom;
@@ -26,6 +27,7 @@ import dev.chaevsfe.trackwright.undo.UndoJournal;
 import dev.chaevsfe.trackwright.undo.UndoMessages;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
@@ -40,6 +42,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -57,6 +60,7 @@ public final class CurvePickup {
     private static final double AIM_REACH = 1.5;
     private static final double END_SLACK = 1;
     private static final Map<UUID, Long> REQUESTED = new HashMap<>();
+    private static final Map<GlobalPos, TrackBlockEntityTilt> EMPTIED = new HashMap<>();
     private static boolean warnedNewer;
 
     private CurvePickup() {
@@ -65,7 +69,25 @@ public final class CurvePickup {
     public static void register(IEventBus game) {
         game.addListener(PlayerEvent.PlayerLoggedOutEvent.class, event -> forget(event.getEntity().getUUID()));
         game.addListener(PlayerEvent.PlayerChangedDimensionEvent.class, event -> forget(event.getEntity().getUUID()));
-        game.addListener(ServerStoppedEvent.class, event -> REQUESTED.clear());
+        game.addListener(ServerStoppedEvent.class, event -> {
+            REQUESTED.clear();
+            EMPTIED.clear();
+        });
+        game.addListener(ServerTickEvent.Post.class, event -> EMPTIED.clear());
+    }
+
+    public static void emptied(TrackBlockEntity entity) {
+        Level level = entity.getLevel();
+        if (level != null && !level.isClientSide()) {
+            EMPTIED.put(GlobalPos.of(level.dimension(), entity.getBlockPos().immutable()), entity.tilt);
+        }
+    }
+
+    private static @Nullable TrackBlockEntityTilt tilt(Level level, BlockPos pos) {
+        if (level.getBlockEntity(pos) instanceof TrackBlockEntity entity) {
+            return entity.isTilted() ? entity.tilt : null;
+        }
+        return EMPTIED.get(GlobalPos.of(level.dimension(), pos));
     }
 
     public static void forget(UUID player) {
@@ -179,18 +201,18 @@ public final class CurvePickup {
     }
 
     public static BezierConnection charged(Level level, BezierConnection primary, BlockPos primaryEnd, BlockPos secondaryEnd) {
-        boolean firstTilted = level.getBlockEntity(primaryEnd) instanceof TrackBlockEntity first && first.isTilted();
-        boolean secondTilted = level.getBlockEntity(secondaryEnd) instanceof TrackBlockEntity second && second.isTilted();
-        if (!firstTilted && !secondTilted) {
+        TrackBlockEntityTilt first = tilt(level, primaryEnd);
+        TrackBlockEntityTilt second = tilt(level, secondaryEnd);
+        if (first == null && second == null) {
             return primary;
         }
         BezierConnection flat = primary.clone();
-        if (firstTilted) {
-            ((TrackBlockEntity) level.getBlockEntity(primaryEnd)).tilt.restoreToOriginalCurve(flat);
+        if (first != null) {
+            first.restoreToOriginalCurve(flat);
         }
-        if (secondTilted) {
+        if (second != null) {
             BezierConnection turned = flat.secondary();
-            ((TrackBlockEntity) level.getBlockEntity(secondaryEnd)).tilt.restoreToOriginalCurve(turned);
+            second.restoreToOriginalCurve(turned);
             flat = turned.secondary();
         }
         SnrConnections.copy(primary, flat);
