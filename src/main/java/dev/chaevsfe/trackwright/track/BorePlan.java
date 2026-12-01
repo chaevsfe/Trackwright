@@ -208,7 +208,8 @@ public record BorePlan(
             boolean beyond = reach.beyond().containsKey(seed);
             List<BlockPos> lineCells = new ArrayList<>();
             lineCells.add(seed);
-            lineCells.addAll(beds.getOrDefault(seed, List.of()));
+            List<BlockPos> under = beds.getOrDefault(seed, List.of());
+            lineCells.addAll(under);
             for (BlockPos cell : lineCells) {
                 if (blockedPath.contains(cell) && all.add(cell)) {
                     (body.contains(cell) ? bodyMined : track).add(cell);
@@ -221,8 +222,9 @@ public record BorePlan(
             columns.addAll(entry.getValue());
             int up = profile.up() + raised.getOrDefault(seed, 0);
             int end = reach.end(seed);
+            int floor = under.isEmpty() ? 0 : -1;
             for (BlockPos column : columns) {
-                for (int h = beyond ? profile.up() + 1 : column.equals(seed) ? 1 : 0; h <= up; h++) {
+                for (int h = beyond ? profile.up() + 1 : column.equals(seed) ? 1 : floor; h <= up; h++) {
                     BlockPos pos = column.above(h);
                     if (onPath.contains(pos) || all.contains(pos)) {
                         continue;
