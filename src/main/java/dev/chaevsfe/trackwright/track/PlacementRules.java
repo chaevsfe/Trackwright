@@ -326,7 +326,7 @@ public final class PlacementRules {
         List<BlockPos> beds = new ArrayList<>();
         for (BlockPos cell : body.cells()) {
             BlockPos bed = body.beds().get(cell);
-            if (bed != null && bodyScan.blocked.containsKey(cell)) {
+            if (bed != null && (bodyScan.blocked.containsKey(cell) || loaded(level, bed) && level.getBlockState(bed).isAir())) {
                 beds.add(bed);
             }
         }
