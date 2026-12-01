@@ -65,7 +65,8 @@ final class PlacementRecord {
         }
 
         boolean vacant(BlockState now) {
-            return BlockSnapshots.fake(now) || now.isAir() || now == after.getFluidState().createLegacyBlock();
+            return (BlockSnapshots.fake(now) || now.isAir() || now == after.getFluidState().createLegacyBlock())
+                && now.getFluidState().getType() == after.getFluidState().getType();
         }
     }
 
