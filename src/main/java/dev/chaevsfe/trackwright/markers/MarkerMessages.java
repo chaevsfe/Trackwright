@@ -35,8 +35,8 @@ public final class MarkerMessages {
         Map.entry(DONE_UNMARK_ONE, "Unmarked %1$s block (%2$s skipped: protected or not loaded)"),
         Map.entry(COUNT, "%1$s marked blocks in that box"),
         Map.entry(COUNT_ONE, "%1$s marked block in that box"),
-        Map.entry(COUNT_OFF, "%1$s marked blocks in that box; markers are off on this server, so contraptions ignore them"),
-        Map.entry(COUNT_OFF_ONE, "%1$s marked block in that box; markers are off on this server, so contraptions ignore them"),
+        Map.entry(COUNT_OFF, "%1$s marked blocks in that box; markers are off on this server, contraptions ignore them"),
+        Map.entry(COUNT_OFF_ONE, "%1$s marked block in that box; markers are off on this server, contraptions ignore them"),
         Map.entry(TOOLTIP, "Sneak + right-click: mark a block contraptions will not break")
     );
 
