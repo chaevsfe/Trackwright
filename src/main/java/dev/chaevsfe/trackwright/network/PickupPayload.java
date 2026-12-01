@@ -1,10 +1,10 @@
 package dev.chaevsfe.trackwright.network;
 
-import dev.chaevsfe.trackwright.TagReads;
 import dev.chaevsfe.trackwright.Trackwright;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -51,17 +51,17 @@ public record PickupPayload(int version, CompoundTag fields) implements CustomPa
     }
 
     public @Nullable Vec3 aim() {
-        if (!fields.contains(AIM_X) || !fields.contains(AIM_Y) || !fields.contains(AIM_Z)) {
+        if (!fields.contains(AIM_X, Tag.TAG_ANY_NUMERIC) || !fields.contains(AIM_Y, Tag.TAG_ANY_NUMERIC) || !fields.contains(AIM_Z, Tag.TAG_ANY_NUMERIC)) {
             return null;
         }
-        double x = TagReads.doubleOr(fields, AIM_X, 0);
-        double y = TagReads.doubleOr(fields, AIM_Y, 0);
-        double z = TagReads.doubleOr(fields, AIM_Z, 0);
+        double x = fields.getDouble(AIM_X);
+        double y = fields.getDouble(AIM_Y);
+        double z = fields.getDouble(AIM_Z);
         return Double.isFinite(x) && Double.isFinite(y) && Double.isFinite(z) ? new Vec3(x, y, z) : null;
     }
 
     private @Nullable BlockPos position(String key) {
-        return fields.contains(key) ? BlockPos.of(TagReads.longOr(fields, key, 0)) : null;
+        return fields.contains(key, Tag.TAG_ANY_NUMERIC) ? BlockPos.of(fields.getLong(key)) : null;
     }
 
     @Override
