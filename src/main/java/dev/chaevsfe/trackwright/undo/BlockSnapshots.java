@@ -12,6 +12,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -41,6 +42,9 @@ final class BlockSnapshots {
                         connection.remove(SMOOTHING);
                     }
                 }
+                ListTag sorted = new ListTag();
+                list.stream().sorted(Comparator.comparing(Tag::toString)).forEach(sorted::add);
+                tag.put(CONNECTIONS, sorted);
             }
         }
         return tag;
