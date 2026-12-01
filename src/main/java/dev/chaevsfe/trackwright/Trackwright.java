@@ -46,6 +46,7 @@ public final class Trackwright implements ModInitializer {
             "com.zurrtum.create.content.trains.entity.Navigation",
             "com.zurrtum.create.content.trains.schedule.ScheduleItem",
             "com.zurrtum.create.content.trains.station.StationBlockEntity",
+            "com.zurrtum.create.content.trains.track.BezierConnection",
             "com.zurrtum.create.content.trains.track.TrackBlock",
             "com.zurrtum.create.content.trains.track.TrackBlockEntity",
             "com.zurrtum.create.content.trains.track.TrackBlockItem",
