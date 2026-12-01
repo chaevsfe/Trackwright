@@ -202,11 +202,6 @@ public final class CurvePickup {
             Trackwright.LOGGER.info("A client sent pickup format {} and this server reads format {}; only the fields both know are used",
                 payload.version(), PickupPayload.VERSION);
         }
-        TrackwrightSettings settings = ServerConfig.get();
-        if (!settings.pickUpConnections()) {
-            refuse(player, PickupMessages.component(PickupMessages.OFF));
-            return;
-        }
         if (player instanceof DeployerPlayer || !player.isAlive() || player.isSpectator()) {
             return;
         }
@@ -219,6 +214,11 @@ public final class CurvePickup {
         }
         ServerLevel level = player.level();
         if (throttled(player.getUUID(), level.getServer().getTickCount())) {
+            return;
+        }
+        TrackwrightSettings settings = ServerConfig.get();
+        if (!settings.pickUpConnections()) {
+            refuse(player, PickupMessages.component(PickupMessages.OFF));
             return;
         }
         ItemStack held = player.getMainHandItem();
