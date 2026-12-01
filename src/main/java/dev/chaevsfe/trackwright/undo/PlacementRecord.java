@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-final class PlacementRecord {
+final class PlacementRecord extends UndoEntry {
     enum Kind {
         NEIGHBOUR,
         WRITTEN,
@@ -70,9 +70,6 @@ final class PlacementRecord {
         }
     }
 
-    final ResourceKey<Level> dimension;
-    final int placedTick;
-    final long placedGameTime;
     final Map<BlockPos, Cell> cells;
     final Set<BlockPos> trackCells;
     final Set<BlockPos> watched;
@@ -81,7 +78,6 @@ final class PlacementRecord {
     final @Nullable ConnectingFrom from;
     final Item trackItem;
     final @Nullable String refusal;
-    boolean settled;
     boolean changed;
 
     PlacementRecord(
@@ -97,9 +93,7 @@ final class PlacementRecord {
         Item trackItem,
         @Nullable String refusal
     ) {
-        this.dimension = dimension;
-        this.placedTick = placedTick;
-        this.placedGameTime = placedGameTime;
+        super(dimension, placedTick, placedGameTime);
         this.cells = cells;
         this.trackCells = trackCells;
         this.watched = watched;

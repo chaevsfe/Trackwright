@@ -8,6 +8,7 @@ import com.zurrtum.create.content.trains.entity.Train;
 import com.zurrtum.create.content.trains.graph.TrackEdge;
 import com.zurrtum.create.content.trains.graph.TrackGraph;
 import com.zurrtum.create.content.trains.graph.TrackNode;
+import com.zurrtum.create.content.trains.signal.TrackEdgePoint;
 import com.zurrtum.create.content.trains.track.BezierConnection;
 import com.zurrtum.create.content.trains.track.FakeTrackBlock;
 import com.zurrtum.create.content.trains.track.TrackBlockEntity;
@@ -47,33 +48,36 @@ public final class BridgeConversion {
         if (connection == null) {
             return List.of();
         }
-        BlockPos origin = connection.bePositions.getFirst();
-        List<BlockPos> cells = new ArrayList<>();
-        for (Map.Entry<Pair<Integer, Integer>, Double> column : LoadedColumns.filter(level, origin, connection.rasterise()).entrySet()) {
-            BlockPos pos = new BlockPos(column.getKey().getFirst(), Mth.floor(column.getValue()), column.getKey().getSecond()).offset(origin).above();
-            if (level.getBlockState(pos).getBlock() instanceof FakeTrackBlock) {
-                cells.add(pos);
-            }
-        }
+        List<BlockPos> cells = new ArrayList<>(markerCells(level, connection));
         cells.sort(Comparator.comparingDouble(pos -> pos.distSqr(pos1)));
         return cells;
     }
 
-    public static @Nullable String refusal(Level level, BlockPos pos1, BlockPos pos2) {
-        GlobalRailwayManager railways = Create.RAILWAYS == null ? null : Create.RAILWAYS.sided(level);
-        if (railways == null || railways.trackNetworks == null) {
-            return null;
-        }
-        Set<TrackEdge> edges = Collections.newSetFromMap(new IdentityHashMap<>());
-        for (TrackGraph graph : railways.trackNetworks.values()) {
-            for (Map<TrackNode, TrackEdge> from : graph.connectionsByNode.values()) {
-                for (TrackEdge edge : from.values()) {
-                    if (edge.isTurn() && joins(edge.getTurn(), pos1, pos2)) {
-                        edges.add(edge);
-                    }
-                }
+    public static List<BlockPos> markerCells(Level level, BezierConnection connection) {
+        List<BlockPos> cells = new ArrayList<>();
+        for (BlockPos pos : pathCells(level, connection)) {
+            if (level.getBlockState(pos).getBlock() instanceof FakeTrackBlock) {
+                cells.add(pos);
             }
         }
+        return cells;
+    }
+
+    public static List<BlockPos> pathCells(Level level, BezierConnection connection) {
+        BlockPos origin = connection.bePositions.getFirst();
+        List<BlockPos> cells = new ArrayList<>();
+        for (Map.Entry<Pair<Integer, Integer>, Double> column : LoadedColumns.filter(level, origin, connection.rasterise()).entrySet()) {
+            cells.add(new BlockPos(column.getKey().getFirst(), Mth.floor(column.getValue()), column.getKey().getSecond()).offset(origin).above());
+        }
+        return cells;
+    }
+
+    public static @Nullable String refusal(Level level, BlockPos pos1, BlockPos pos2) {
+        GlobalRailwayManager railways = railways(level);
+        if (railways == null) {
+            return null;
+        }
+        Set<TrackEdge> edges = edges(railways, pos1, pos2);
         for (TrackEdge edge : edges) {
             if (edge.getEdgeData().hasPoints()) {
                 return Messages.CONVERT_POINTS;
@@ -85,14 +89,62 @@ public final class BridgeConversion {
         if (!level.getEntitiesOfClass(CarriageContraptionEntity.class, new AABB(pos1).minmax(new AABB(pos2)).inflate(CARRIAGE_REACH)).isEmpty()) {
             return Messages.CONVERT_TRAIN;
         }
+        return trainOn(railways, edges) ? Messages.CONVERT_TRAIN : null;
+    }
+
+    public static List<TrackEdgePoint> points(Level level, BlockPos pos1, BlockPos pos2) {
+        GlobalRailwayManager railways = railways(level);
+        if (railways == null) {
+            return List.of();
+        }
+        List<TrackEdgePoint> points = new ArrayList<>();
+        for (TrackEdge edge : edges(railways, pos1, pos2)) {
+            if (edge.getEdgeData().hasPoints()) {
+                points.addAll(edge.getEdgeData().getPoints());
+            }
+        }
+        return points;
+    }
+
+    public static boolean trainNear(Level level, BlockPos pos1, BlockPos pos2, AABB box) {
+        if (!level.getEntitiesOfClass(CarriageContraptionEntity.class, box.inflate(CARRIAGE_REACH)).isEmpty()) {
+            return true;
+        }
+        GlobalRailwayManager railways = railways(level);
+        return railways != null && railways.trains != null && trainOn(railways, edges(railways, pos1, pos2));
+    }
+
+    private static @Nullable GlobalRailwayManager railways(Level level) {
+        GlobalRailwayManager railways = Create.RAILWAYS == null ? null : Create.RAILWAYS.sided(level);
+        return railways == null || railways.trackNetworks == null ? null : railways;
+    }
+
+    private static Set<TrackEdge> edges(GlobalRailwayManager railways, BlockPos pos1, BlockPos pos2) {
+        Set<TrackEdge> edges = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (TrackGraph graph : railways.trackNetworks.values()) {
+            for (Map<TrackNode, TrackEdge> from : graph.connectionsByNode.values()) {
+                for (TrackEdge edge : from.values()) {
+                    if (edge.isTurn() && joins(edge.getTurn(), pos1, pos2)) {
+                        edges.add(edge);
+                    }
+                }
+            }
+        }
+        return edges;
+    }
+
+    private static boolean trainOn(GlobalRailwayManager railways, Set<TrackEdge> edges) {
+        if (edges.isEmpty() || railways.trains == null) {
+            return false;
+        }
         for (Train train : railways.trains.values()) {
             boolean[] on = {false};
             train.forEachTravellingPoint(point -> on[0] |= point.edge != null && edges.contains(point.edge));
             if (on[0]) {
-                return Messages.CONVERT_TRAIN;
+                return true;
             }
         }
-        return null;
+        return false;
     }
 
     public static void remove(ServerLevel level, ServerPlayer player, BlockPos pos1, BlockPos pos2) {

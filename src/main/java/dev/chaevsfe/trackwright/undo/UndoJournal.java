@@ -16,6 +16,7 @@ import java.util.Deque;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 public final class UndoJournal {
@@ -24,14 +25,14 @@ public final class UndoJournal {
     private static final int SETTLE_TICKS = 4;
     private static final int REQUEST_GAP_TICKS = 10;
 
-    private static final Map<UUID, Deque<PlacementRecord>> JOURNALS = new HashMap<>();
+    private static final Map<UUID, Deque<UndoEntry>> JOURNALS = new HashMap<>();
     private static final Map<UUID, Integer> LAST_REQUEST = new HashMap<>();
 
     private UndoJournal() {
     }
 
-    static void push(ServerPlayer player, PlacementRecord record) {
-        Deque<PlacementRecord> journal = JOURNALS.computeIfAbsent(player.getUUID(), uuid -> new ArrayDeque<>());
+    static void push(ServerPlayer player, UndoEntry record) {
+        Deque<UndoEntry> journal = JOURNALS.computeIfAbsent(player.getUUID(), uuid -> new ArrayDeque<>());
         journal.addFirst(record);
         while (journal.size() > DEPTH) {
             journal.removeLast();
@@ -39,18 +40,18 @@ public final class UndoJournal {
         sendState(player);
     }
 
-    static @Nullable PlacementRecord newest(ServerPlayer player) {
-        Deque<PlacementRecord> journal = JOURNALS.get(player.getUUID());
+    static @Nullable UndoEntry newest(ServerPlayer player) {
+        Deque<UndoEntry> journal = JOURNALS.get(player.getUUID());
         if (journal == null) {
             return null;
         }
         prune(journal, player.level().getServer().getTickCount());
-        PlacementRecord here = newestIn(journal, player.level().dimension());
+        UndoEntry here = newestIn(journal, player.level().dimension());
         return here != null ? here : journal.peekFirst();
     }
 
-    private static @Nullable PlacementRecord newestIn(Deque<PlacementRecord> journal, ResourceKey<Level> dimension) {
-        for (PlacementRecord record : journal) {
+    private static @Nullable UndoEntry newestIn(Deque<UndoEntry> journal, ResourceKey<Level> dimension) {
+        for (UndoEntry record : journal) {
             if (record.dimension.equals(dimension)) {
                 return record;
             }
@@ -58,8 +59,8 @@ public final class UndoJournal {
         return null;
     }
 
-    static void remove(ServerPlayer player, PlacementRecord record) {
-        Deque<PlacementRecord> journal = JOURNALS.get(player.getUUID());
+    static void remove(ServerPlayer player, UndoEntry record) {
+        Deque<UndoEntry> journal = JOURNALS.get(player.getUUID());
         if (journal != null) {
             journal.remove(record);
             if (journal.isEmpty()) {
@@ -88,7 +89,7 @@ public final class UndoJournal {
         return true;
     }
 
-    public static int ticksLeft(PlacementRecord record, int now) {
+    public static int ticksLeft(UndoEntry record, int now) {
         return Math.max(0, record.placedTick + WINDOW_TICKS - now);
     }
 
@@ -97,16 +98,16 @@ public final class UndoJournal {
             return;
         }
         int now = server.getTickCount();
-        Iterator<Deque<PlacementRecord>> journals = JOURNALS.values().iterator();
+        Iterator<Deque<UndoEntry>> journals = JOURNALS.values().iterator();
         while (journals.hasNext()) {
-            Deque<PlacementRecord> journal = journals.next();
+            Deque<UndoEntry> journal = journals.next();
             prune(journal, now);
             if (journal.isEmpty()) {
                 journals.remove();
                 continue;
             }
-            for (PlacementRecord record : journal) {
-                if (record.settled) {
+            for (UndoEntry entry : journal) {
+                if (entry.settled || !(entry instanceof PlacementRecord record)) {
                     continue;
                 }
                 ServerLevel level = server.getLevel(record.dimension);
@@ -117,7 +118,23 @@ public final class UndoJournal {
         }
     }
 
-    private static void prune(Deque<PlacementRecord> journal, int now) {
+    public static boolean unsettledHolds(ServerLevel level, BlockPos first, BlockPos second) {
+        for (Deque<UndoEntry> journal : JOURNALS.values()) {
+            for (UndoEntry entry : journal) {
+                if (entry.settled || !(entry instanceof PlacementRecord record) || !record.dimension.equals(level.dimension())) {
+                    continue;
+                }
+                Set<BlockPos> fromFirst = record.newCurves.get(first);
+                Set<BlockPos> fromSecond = record.newCurves.get(second);
+                if (fromFirst != null && fromFirst.contains(second) || fromSecond != null && fromSecond.contains(first)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static void prune(Deque<UndoEntry> journal, int now) {
         journal.removeIf(record -> now - record.placedTick > WINDOW_TICKS);
     }
 
@@ -158,17 +175,17 @@ public final class UndoJournal {
     }
 
     private static void sendState(ServerPlayer player, boolean result) {
-        Deque<PlacementRecord> journal = JOURNALS.get(player.getUUID());
+        Deque<UndoEntry> journal = JOURNALS.get(player.getUUID());
         ResourceKey<Level> dimension = player.level().dimension();
         int placements = 0;
         if (journal != null) {
-            for (PlacementRecord record : journal) {
+            for (UndoEntry record : journal) {
                 if (record.dimension.equals(dimension)) {
                     placements++;
                 }
             }
         }
-        PlacementRecord newest = journal == null ? null : newestIn(journal, dimension);
+        UndoEntry newest = journal == null ? null : newestIn(journal, dimension);
         int now = player.level().getServer().getTickCount();
         TrackwrightNetwork.sendUndoState(player, placements, newest == null ? 0 : ticksLeft(newest, now), result);
     }
