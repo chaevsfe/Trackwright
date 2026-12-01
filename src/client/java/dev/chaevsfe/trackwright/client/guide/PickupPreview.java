@@ -225,16 +225,19 @@ public final class PickupPreview {
     }
 
     private static @Nullable String refusal(Minecraft mc, LocalPlayer player, Target target) {
-        if (cachedFor != null && cachedFor.equals(target) && ++age < REPLAN_TICKS) {
-            return cachedRefusal;
+        String fresh = quick(mc.level, player, target);
+        if (fresh != null) {
+            return fresh;
         }
-        cachedFor = target;
-        age = 0;
-        cachedRefusal = predict(mc.level, player, target);
+        if (cachedFor == null || !cachedFor.equals(target) || ++age >= REPLAN_TICKS) {
+            cachedFor = target;
+            age = 0;
+            cachedRefusal = points(mc.level, target);
+        }
         return cachedRefusal;
     }
 
-    private static @Nullable String predict(Level level, LocalPlayer player, Target target) {
+    private static @Nullable String quick(Level level, LocalPlayer player, Target target) {
         if (!CurvePickup.matches(player.getMainHandItem(), target.connection())) {
             return PickupMessages.WRONG_TRACK;
         }
@@ -248,6 +251,10 @@ public final class PickupPreview {
         if (!CurvePickup.canStart(level, target.keep(), target.free())) {
             return CurvePickup.canStart(level, target.free(), target.keep()) ? PickupMessages.KEPT_END : PickupMessages.KEPT_END_BOTH;
         }
+        return null;
+    }
+
+    private static @Nullable String points(Level level, Target target) {
         String kinds = CurvePickup.pointKinds(level, target.track(), target.target());
         if (kinds != null) {
             return PickupMessages.POINTS + "|" + kinds;
