@@ -24,7 +24,7 @@ import java.util.function.Supplier;
 public final class ActorSteps {
     public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(Trackwright.MOD_ID, "contraption_controls");
     public static final String NEEDS_TRACKWRIGHT = "trackwright.schedule.needs_trackwright";
-    private static final String NEEDS_TRACKWRIGHT_TEXT = "This schedule has Trackwright steps, so it can only be changed with Trackwright installed";
+    private static final String NEEDS_TRACKWRIGHT_TEXT = "This schedule has Trackwright steps, it can only be changed with Trackwright installed";
 
     private ActorSteps() {
     }

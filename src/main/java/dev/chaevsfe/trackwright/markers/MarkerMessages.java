@@ -28,7 +28,7 @@ public final class MarkerMessages {
         Map.entry(MARKED, "Marked: contraptions will not break this block"),
         Map.entry(UNMARKED, "Unmarked: contraptions may break this block again"),
         Map.entry(PROTECTED, "You may not mark blocks here"),
-        Map.entry(SYMMETRY, "Put the Wand of Symmetry out of your hotbar first"),
+        Map.entry(SYMMETRY, "Take the Wand of Symmetry out of your hotbar first"),
         Map.entry(BOX_TOO_BIG, "That box holds %1$s blocks; the most is %2$s"),
         Map.entry(COUNT_TOO_BIG, "That box spans %1$s chunks; the most is %2$s"),
         Map.entry(DONE_MARK, "Marked %1$s blocks (%2$s skipped: protected or not loaded)"),
@@ -37,8 +37,8 @@ public final class MarkerMessages {
         Map.entry(DONE_UNMARK_ONE, "Unmarked %1$s block (%2$s skipped: protected or not loaded)"),
         Map.entry(COUNT, "%1$s marked blocks in that box"),
         Map.entry(COUNT_ONE, "%1$s marked block in that box"),
-        Map.entry(COUNT_OFF, "%1$s marked blocks in that box; markers are off on this server, so contraptions ignore them"),
-        Map.entry(COUNT_OFF_ONE, "%1$s marked block in that box; markers are off on this server, so contraptions ignore them"),
+        Map.entry(COUNT_OFF, "%1$s marked blocks in that box; markers are off on this server, contraptions ignore them"),
+        Map.entry(COUNT_OFF_ONE, "%1$s marked block in that box; markers are off on this server, contraptions ignore them"),
         Map.entry(TOOLTIP, "Sneak + right-click: mark a block contraptions will not break")
     );
 
