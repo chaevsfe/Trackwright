@@ -402,7 +402,7 @@ public final class PlacementRules {
         }
         Set<BlockPos> mined = new HashSet<>(plan.cells());
         for (BlockPos pos : plan.cells()) {
-            if (!mined.contains(pos.above()) && !level.isLoaded(pos.above())) {
+            if (!mined.contains(pos.above()) && !level.isOutsideBuildHeight(pos.above()) && !level.isLoaded(pos.above())) {
                 return false;
             }
             if (!settings.boreLavaCheck() && !settings.boreWaterCheck()) {
@@ -410,7 +410,7 @@ public final class PlacementRules {
             }
             for (Direction direction : Direction.values()) {
                 BlockPos next = pos.relative(direction);
-                if (!mined.contains(next) && !level.isLoaded(next)) {
+                if (!mined.contains(next) && !level.isOutsideBuildHeight(next) && !level.isLoaded(next)) {
                     return false;
                 }
             }

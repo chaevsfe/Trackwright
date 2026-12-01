@@ -188,7 +188,7 @@ public final class BlockMiner {
         Set<BlockPos> water = rules.waterCheck() ? turnsToWater(level, cells, rules.iceMelts()) : Set.of();
         for (BlockPos pos : cells) {
             BlockPos above = pos.above();
-            if (!mined.contains(above)) {
+            if (!mined.contains(above) && !level.isOutsideBuildHeight(above)) {
                 if (!level.isLoaded(above)) {
                     if (!level.isClientSide()) {
                         return new Problem(Refusal.NOT_LOADED, above, level.getBlockState(pos));
@@ -208,7 +208,7 @@ public final class BlockMiner {
             }
             for (Direction direction : Direction.values()) {
                 BlockPos next = pos.relative(direction);
-                if (mined.contains(next)) {
+                if (mined.contains(next) || level.isOutsideBuildHeight(next)) {
                     continue;
                 }
                 if (!level.isLoaded(next)) {
