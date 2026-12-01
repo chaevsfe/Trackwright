@@ -9,6 +9,7 @@ import dev.chaevsfe.trackwright.schedule.ScheduleViews;
 import dev.chaevsfe.trackwright.track.BoreProfiles;
 import dev.chaevsfe.trackwright.track.BridgeSplit;
 import dev.chaevsfe.trackwright.track.ClearBed;
+import dev.chaevsfe.trackwright.track.CurvePickup;
 import dev.chaevsfe.trackwright.track.PassengerResync;
 import dev.chaevsfe.trackwright.undo.UndoCommand;
 import dev.chaevsfe.trackwright.undo.UndoJournal;
@@ -59,6 +60,7 @@ public final class Trackwright implements ModInitializer {
         );
         TrackwrightNetwork.register();
         ClearBed.register();
+        CurvePickup.register();
         ActorSteps.register();
         Markers.register();
         ServerLifecycleEvents.SERVER_STARTING.register(server -> ServerConfig.reload());
