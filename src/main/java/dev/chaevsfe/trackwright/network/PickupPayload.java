@@ -11,6 +11,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Optional;
+
 public record PickupPayload(int version, CompoundTag fields) implements CustomPacketPayload {
     public static final int VERSION = 1;
     public static final String TRACK = "track";
@@ -50,17 +52,17 @@ public record PickupPayload(int version, CompoundTag fields) implements CustomPa
     }
 
     public @Nullable Vec3 aim() {
-        if (!fields.contains(AIM_X) || !fields.contains(AIM_Y) || !fields.contains(AIM_Z)) {
+        Optional<Double> x = fields.getDouble(AIM_X);
+        Optional<Double> y = fields.getDouble(AIM_Y);
+        Optional<Double> z = fields.getDouble(AIM_Z);
+        if (x.isEmpty() || y.isEmpty() || z.isEmpty()) {
             return null;
         }
-        double x = fields.getDoubleOr(AIM_X, 0);
-        double y = fields.getDoubleOr(AIM_Y, 0);
-        double z = fields.getDoubleOr(AIM_Z, 0);
-        return Double.isFinite(x) && Double.isFinite(y) && Double.isFinite(z) ? new Vec3(x, y, z) : null;
+        return Double.isFinite(x.get()) && Double.isFinite(y.get()) && Double.isFinite(z.get()) ? new Vec3(x.get(), y.get(), z.get()) : null;
     }
 
     private @Nullable BlockPos position(String key) {
-        return fields.contains(key) ? BlockPos.of(fields.getLongOr(key, 0)) : null;
+        return fields.getLong(key).map(BlockPos::of).orElse(null);
     }
 
     @Override
