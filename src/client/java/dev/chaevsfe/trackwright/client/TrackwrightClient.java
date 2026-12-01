@@ -9,6 +9,7 @@ import dev.chaevsfe.trackwright.client.controls.TrainControlKeys;
 import dev.chaevsfe.trackwright.client.guide.ActionBarHold;
 import dev.chaevsfe.trackwright.client.guide.BoreShaping;
 import dev.chaevsfe.trackwright.client.guide.ClearBedPreview;
+import dev.chaevsfe.trackwright.client.guide.PickupPreview;
 import dev.chaevsfe.trackwright.client.guide.RadiusLock;
 import dev.chaevsfe.trackwright.client.guide.TrackGuide;
 import dev.chaevsfe.trackwright.client.guide.TrackGuideHud;
@@ -24,6 +25,7 @@ import dev.chaevsfe.trackwright.network.SettingsPayload;
 import dev.chaevsfe.trackwright.network.UndoStatePayload;
 import dev.chaevsfe.trackwright.track.BoreProfiles;
 import dev.chaevsfe.trackwright.track.Messages;
+import dev.chaevsfe.trackwright.track.PickupMessages;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientBlockEntityEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -81,6 +83,7 @@ public final class TrackwrightClient implements ClientModInitializer {
             BoreShaping.reset();
             RadiusLock.reset();
             ClearBedPreview.reset();
+            PickupPreview.reset();
             TrainControlKeys.reset();
             ClientMarkers.reset();
         });
@@ -93,11 +96,12 @@ public final class TrackwrightClient implements ClientModInitializer {
             BoreShaping.reset();
             RadiusLock.reset();
             ClearBedPreview.reset();
+            PickupPreview.reset();
             TrainControlKeys.reset();
             ClientMarkers.reset();
         });
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
-            if (overlay && Messages.isOwnOverlay(message)) {
+            if (overlay && (Messages.isOwnOverlay(message) || PickupMessages.isOwn(message))) {
                 ActionBarHold.start();
             }
         });
@@ -111,6 +115,7 @@ public final class TrackwrightClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(UndoKey::tick);
         ClientTickEvents.END_CLIENT_TICK.register(BoreShaping::tick);
         ClientTickEvents.END_CLIENT_TICK.register(ClearBedPreview::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(PickupPreview::tick);
         ClientTickEvents.END_CLIENT_TICK.register(TrainControlKeys::tick);
         ClientTickEvents.END_CLIENT_TICK.register(ClientMarkers::tick);
         ItemTooltipCallback.EVENT.register(ClientMarkers::tooltip);
