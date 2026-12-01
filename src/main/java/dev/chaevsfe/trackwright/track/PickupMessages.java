@@ -29,8 +29,8 @@ public final class PickupMessages {
     public static final String NEEDS_SERVER = "trackwright.guide.pickup_needs_server";
 
     private static final Map<String, String> FALLBACKS = Map.ofEntries(
-        Map.entry(DONE, "Picked up the track and got %s back; let go of sneak to place its free end"),
-        Map.entry(DONE_CREATIVE, "Picked up the track; let go of sneak to place its free end"),
+        Map.entry(DONE, "Picked up the track and got %s back; unsneak to place its free end"),
+        Map.entry(DONE_CREATIVE, "Picked up the track; unsneak to place its free end"),
         Map.entry(OFF, "Picking up track is off on this server"),
         Map.entry(NOT_ALLOWED, "You cannot change track here"),
         Map.entry(NOT_LOADED, "Part of this track is not loaded"),

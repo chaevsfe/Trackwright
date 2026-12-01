@@ -23,8 +23,8 @@ public final class ClearMessages {
     public static final String NOTHING = "trackwright.clear_nothing";
 
     private static final Map<String, String> FALLBACKS = Map.ofEntries(
-        Map.entry(CONFIRM, "Clear %s blocks from this track bed? Sneak and right-click it again within 10 seconds"),
-        Map.entry(CONFIRM_ONE, "Clear %s block from this track bed? Sneak and right-click it again within 10 seconds"),
+        Map.entry(CONFIRM, "Clear %s blocks from this track bed? Sneak and right-click again to confirm"),
+        Map.entry(CONFIRM_ONE, "Clear %s block from this track bed? Sneak and right-click again to confirm"),
         Map.entry(CHANGED, "The track bed changed. Right-click again to clear %s blocks"),
         Map.entry(CHANGED_ONE, "The track bed changed. Right-click again to clear %s block"),
         Map.entry(DONE, "Cleared %s blocks"),
