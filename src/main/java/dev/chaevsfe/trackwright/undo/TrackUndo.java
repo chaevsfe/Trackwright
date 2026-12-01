@@ -31,7 +31,7 @@ import java.util.Map;
 import java.util.Set;
 
 public final class TrackUndo {
-    private static final double REACH = 32;
+    static final double REACH = 32;
 
     private TrackUndo() {
     }
@@ -53,6 +53,9 @@ public final class TrackUndo {
 
     public static Result undo(ServerPlayer player) {
         UndoEntry entry = UndoJournal.newest(player);
+        if (entry instanceof PickupRecord pickup) {
+            return PickupUndo.undo(player, pickup);
+        }
         if (!(entry instanceof PlacementRecord record)) {
             return refused(UndoMessages.NOTHING);
         }
@@ -193,7 +196,7 @@ public final class TrackUndo {
         return false;
     }
 
-    private static boolean permitted(ServerLevel level, ServerPlayer player, List<BlockPos> restored) {
+    static boolean permitted(ServerLevel level, ServerPlayer player, List<BlockPos> restored) {
         for (BlockPos pos : restored) {
             if (!level.mayInteract(player, pos) || player.blockActionRestricted(level, pos, player.gameMode.getGameModeForPlayer())) {
                 return false;

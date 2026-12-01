@@ -4,6 +4,7 @@ import com.simibubi.create.content.trains.track.BezierConnection;
 import org.jspecify.annotations.Nullable;
 
 import java.lang.reflect.Method;
+import java.util.Objects;
 
 public final class SnrConnections {
     private static final String CASING_GET = "getTrackCasing";
@@ -26,6 +27,22 @@ public final class SnrConnections {
             casingSet.invoke(to, casingGet.invoke(from));
             alternateSet.invoke(to, alternateGet.invoke(from));
         } catch (ReflectiveOperationException | IllegalArgumentException ignored) {
+        }
+    }
+
+    public static boolean sameExtras(BezierConnection first, BezierConnection second) {
+        Method firstCasing = method(first, CASING_GET, 0);
+        Method secondCasing = method(second, CASING_GET, 0);
+        Method firstAlternate = method(first, ALTERNATE_GET, 0);
+        Method secondAlternate = method(second, ALTERNATE_GET, 0);
+        if (firstCasing == null || secondCasing == null || firstAlternate == null || secondAlternate == null) {
+            return true;
+        }
+        try {
+            return Objects.equals(firstCasing.invoke(first), secondCasing.invoke(second))
+                && Objects.equals(firstAlternate.invoke(first), secondAlternate.invoke(second));
+        } catch (ReflectiveOperationException | IllegalArgumentException e) {
+            return true;
         }
     }
 

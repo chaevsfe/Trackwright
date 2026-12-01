@@ -6,6 +6,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -76,5 +77,48 @@ public final class Refunds {
             }
         }
         return 0;
+    }
+
+    static int count(Inventory inventory, ItemStack stack) {
+        int found = 0;
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            ItemStack here = inventory.getItem(slot);
+            if (!here.isEmpty() && ItemStack.isSameItemSameComponents(stripped(here), stack)) {
+                found += here.getCount();
+            }
+        }
+        return found;
+    }
+
+    static @Nullable ItemStack missing(Inventory inventory, List<ItemStack> refund) {
+        for (ItemStack stack : refund) {
+            if (count(inventory, stack) < stack.getCount()) {
+                return stack;
+            }
+        }
+        return null;
+    }
+
+    static void take(ServerPlayer player, List<ItemStack> refund) {
+        Inventory inventory = player.getInventory();
+        int selected = inventory.selected;
+        for (ItemStack stack : refund) {
+            int left = stack.getCount();
+            for (int pass = 0; pass < 2 && left > 0; pass++) {
+                for (int slot = 0; slot < inventory.getContainerSize() && left > 0; slot++) {
+                    if (slot == selected ^ pass == 1) {
+                        continue;
+                    }
+                    ItemStack here = inventory.getItem(slot);
+                    if (here.isEmpty() || !ItemStack.isSameItemSameComponents(stripped(here), stack)) {
+                        continue;
+                    }
+                    int taken = Math.min(left, here.getCount());
+                    here.shrink(taken);
+                    left -= taken;
+                }
+            }
+        }
+        inventory.setChanged();
     }
 }

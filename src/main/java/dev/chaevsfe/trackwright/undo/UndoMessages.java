@@ -28,6 +28,12 @@ public final class UndoMessages {
     public static final String IN_THE_WAY = "trackwright.undo.in_the_way";
     public static final String CONVERTED = "trackwright.undo.converted";
     public static final String PLAYERS_ONLY = "trackwright.undo.players_only";
+    public static final String PUT_BACK = "trackwright.undo.put_back";
+    public static final String PUT_BACK_FREE = "trackwright.undo.put_back_free";
+    public static final String REFUND_MISSING = "trackwright.undo.refund_missing";
+    public static final String PICKUP_CHANGED = "trackwright.undo.pickup_changed";
+    public static final String PICKUP_IN_WAY = "trackwright.undo.pickup_in_way";
+    public static final String PICKUP_TRAIN = "trackwright.undo.pickup_train";
 
     private static final Map<String, String> FALLBACKS = Map.ofEntries(
         Map.entry(DONE, "Undid your last track placement"),
@@ -46,7 +52,13 @@ public final class UndoMessages {
         Map.entry(POINTS, "Remove the stations, signals and observers on your last track placement first"),
         Map.entry(IN_THE_WAY, "Something is standing where blocks would be put back"),
         Map.entry(CONVERTED, "Track laid over a straight through blocks cannot be undone"),
-        Map.entry(PLAYERS_ONLY, "Only a player can undo a track placement")
+        Map.entry(PLAYERS_ONLY, "Only a player can undo a track placement"),
+        Map.entry(PUT_BACK, "Put back the track you picked up and took %s"),
+        Map.entry(PUT_BACK_FREE, "Put back the track you picked up"),
+        Map.entry(REFUND_MISSING, "You no longer have the %s that picking up this track gave you"),
+        Map.entry(PICKUP_CHANGED, "The ends of the track you picked up have changed"),
+        Map.entry(PICKUP_IN_WAY, "Track now stands where the track you picked up was"),
+        Map.entry(PICKUP_TRAIN, "A train is where the track you picked up would go back")
     );
 
     private UndoMessages() {
@@ -56,8 +68,8 @@ public final class UndoMessages {
         return Component.translatableWithFallback(key, FALLBACKS.get(key), arguments);
     }
 
-    static MutableComponent refusal(String key) {
-        return text(key).withStyle(ChatFormatting.RED);
+    static MutableComponent refusal(String key, Object... arguments) {
+        return text(key, arguments).withStyle(ChatFormatting.RED);
     }
 
     static MutableComponent done(List<ItemStack> returned) {

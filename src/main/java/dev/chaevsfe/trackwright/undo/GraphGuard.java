@@ -103,6 +103,39 @@ final class GraphGuard {
         return null;
     }
 
+    static boolean trainAt(ServerLevel level, AABB box, Set<BlockPos> ends) {
+        if (!level.getEntitiesOfClass(CarriageContraptionEntity.class, box.inflate(CARRIAGE_REACH)).isEmpty()) {
+            return true;
+        }
+        GlobalRailwayManager railways = Create.RAILWAYS;
+        if (railways == null || railways.trains == null) {
+            return false;
+        }
+        ResourceKey<Level> dimension = level.dimension();
+        for (Train train : railways.trains.values()) {
+            boolean[] on = {false};
+            train.forEachTravellingPoint(point -> on[0] |= at(ends, dimension, point.node1) || at(ends, dimension, point.node2));
+            if (on[0]) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean at(Set<BlockPos> ends, ResourceKey<Level> dimension, @Nullable TrackNode node) {
+        if (node == null || !dimension.equals(node.getLocation().getDimension())) {
+            return false;
+        }
+        Vec3 point = node.getLocation().getLocation();
+        for (int corner = 0; corner < 8; corner++) {
+            Vec3 nudged = point.add((corner & 1) == 0 ? -NUDGE : NUDGE, (corner & 2) == 0 ? -NUDGE : NUDGE, (corner & 4) == 0 ? -NUDGE : NUDGE);
+            if (ends.contains(BlockPos.containing(nudged))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static boolean ours(PlacementRecord record, @Nullable BezierConnection turn) {
         if (turn == null) {
             return false;
