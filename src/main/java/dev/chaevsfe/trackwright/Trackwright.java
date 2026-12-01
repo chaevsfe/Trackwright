@@ -105,6 +105,7 @@ public final class Trackwright {
             "com.simibubi.create.content.trains.schedule.ScheduleEditPacket",
             "com.simibubi.create.content.trains.schedule.ScheduleItem",
             "com.simibubi.create.content.trains.station.StationBlockEntity",
+            "com.simibubi.create.content.trains.track.BezierConnection",
             "com.simibubi.create.content.trains.track.CurvedTrackDestroyPacket",
             "com.simibubi.create.content.trains.track.CurvedTrackSelectionPacket",
             "com.simibubi.create.content.trains.track.TrackBlock",

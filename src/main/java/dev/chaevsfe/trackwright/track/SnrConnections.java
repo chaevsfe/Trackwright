@@ -1,0 +1,40 @@
+package dev.chaevsfe.trackwright.track;
+
+import com.simibubi.create.content.trains.track.BezierConnection;
+import org.jspecify.annotations.Nullable;
+
+import java.lang.reflect.Method;
+
+public final class SnrConnections {
+    private static final String CASING_GET = "getTrackCasing";
+    private static final String CASING_SET = "setTrackCasing";
+    private static final String ALTERNATE_GET = "isAlternate";
+    private static final String ALTERNATE_SET = "setAlternate";
+
+    private SnrConnections() {
+    }
+
+    public static void copy(BezierConnection from, BezierConnection to) {
+        Method casingGet = method(from, CASING_GET, 0);
+        Method casingSet = method(to, CASING_SET, 1);
+        Method alternateGet = method(from, ALTERNATE_GET, 0);
+        Method alternateSet = method(to, ALTERNATE_SET, 1);
+        if (casingGet == null || casingSet == null || alternateGet == null || alternateSet == null) {
+            return;
+        }
+        try {
+            casingSet.invoke(to, casingGet.invoke(from));
+            alternateSet.invoke(to, alternateGet.invoke(from));
+        } catch (ReflectiveOperationException | IllegalArgumentException ignored) {
+        }
+    }
+
+    private static @Nullable Method method(Object target, String name, int parameters) {
+        for (Method method : target.getClass().getMethods()) {
+            if (method.getName().equals(name) && method.getParameterCount() == parameters) {
+                return method;
+            }
+        }
+        return null;
+    }
+}
