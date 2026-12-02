@@ -357,9 +357,10 @@ public final class PlacementRules {
         PathScan bodyScan = new PathScan(level, true);
         bodyScan.visit(body.cells());
         List<BlockPos> beds = new ArrayList<>();
+        boolean flush = Sides.cutsFlushFloor(level);
         for (BlockPos cell : body.cells()) {
             BlockPos bed = body.beds().get(cell);
-            if (bed != null && (bodyScan.blocked.containsKey(cell) || loaded(level, bed) && level.getBlockState(bed).isAir())) {
+            if (bed != null && (bodyScan.blocked.containsKey(cell) || flush && loaded(level, bed) && level.getBlockState(bed).isAir())) {
                 beds.add(bed);
             }
         }

@@ -142,7 +142,7 @@ public final class TrackwrightClient {
             Trackwright.LOGGER.info("This server's Trackwright sends settings format {} and this client reads format {}; only the settings both know are used",
                 payload.version(), SettingsPayload.VERSION);
         }
-        RemoteSettings.set(payload.settings());
+        RemoteSettings.set(payload.settings(), payload.version());
         TrackGuide.forgetPlan();
     }
 }

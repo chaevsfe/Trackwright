@@ -3,6 +3,7 @@ package dev.chaevsfe.trackwright.track;
 import com.simibubi.create.content.trains.track.FakeTrackBlock;
 import com.simibubi.create.content.trains.track.ITrackBlock;
 import dev.chaevsfe.trackwright.config.BoreProfile;
+import dev.chaevsfe.trackwright.config.Sides;
 import dev.chaevsfe.trackwright.config.TrackwrightSettings;
 import dev.chaevsfe.trackwright.markers.Markers;
 import dev.chaevsfe.trackwright.mining.BlockMiner;
@@ -203,6 +204,7 @@ public record BorePlan(
         }
         Set<BlockPos> blockedPath = new HashSet<>(path);
         blockedPath.retainAll(blocked);
+        boolean flush = Sides.cutsFlushFloor(level);
         for (Map.Entry<BlockPos, List<BlockPos>> entry : reach.band(sides).entrySet()) {
             BlockPos seed = entry.getKey();
             boolean beyond = reach.beyond().containsKey(seed);
@@ -222,7 +224,7 @@ public record BorePlan(
             columns.addAll(entry.getValue());
             int up = profile.up() + raised.getOrDefault(seed, 0);
             int end = reach.end(seed);
-            int floor = under.isEmpty() ? 0 : -1;
+            int floor = flush && !under.isEmpty() ? -1 : 0;
             for (BlockPos column : columns) {
                 for (int h = beyond ? profile.up() + 1 : column.equals(seed) ? 1 : floor; h <= up; h++) {
                     BlockPos pos = column.above(h);
