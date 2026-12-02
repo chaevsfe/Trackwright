@@ -10,4 +10,8 @@ public final class Sides {
     public static @Nullable TrackwrightSettings forLevel(Level level) {
         return level.isClientSide() ? RemoteSettings.get() : ServerConfig.get();
     }
+
+    public static boolean cutsFlushFloor(Level level) {
+        return !level.isClientSide() || RemoteSettings.cutsFlushFloor();
+    }
 }

@@ -3,6 +3,7 @@ package dev.chaevsfe.trackwright.track;
 import com.zurrtum.create.content.trains.track.BezierConnection;
 import com.zurrtum.create.content.trains.track.TrackBlockEntity;
 import dev.chaevsfe.trackwright.config.BoreProfile;
+import dev.chaevsfe.trackwright.config.Sides;
 import dev.chaevsfe.trackwright.config.TrackwrightSettings;
 import it.unimi.dsi.fastutil.HashCommon;
 import net.minecraft.core.BlockPos;
@@ -49,6 +50,7 @@ public record ClearBedPlan(BlockPos track, BlockPos target, BorePlan bore, long 
         BlockPos unloaded = null;
         boolean unseen = false;
         List<BlockPos> beds = new ArrayList<>();
+        boolean flush = Sides.cutsFlushFloor(level);
         for (BlockPos cell : body.cells()) {
             if (!loaded(level, cell)) {
                 if (level.isClientSide()) {
@@ -64,7 +66,7 @@ public record ClearBedPlan(BlockPos track, BlockPos target, BorePlan bore, long 
                 if (bed != null) {
                     beds.add(bed);
                 }
-            } else if (bed != null && loaded(level, bed) && level.getBlockState(bed).isAir()) {
+            } else if (flush && bed != null && loaded(level, bed) && level.getBlockState(bed).isAir()) {
                 beds.add(bed);
             }
         }
