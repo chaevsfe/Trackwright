@@ -34,7 +34,7 @@ public final class OldTrainData {
             return;
         }
         try {
-            if (!hasOldPalette(root)) {
+            if (!hasOldPalette(root) && NbtUtils.getDataVersion(root, version) >= version) {
                 return;
             }
             OldTrainData pass = new OldTrainData(Math.min(NbtUtils.getDataVersion(root, NEWEST_OLD_ITEM_VERSION), NEWEST_OLD_ITEM_VERSION), version);
