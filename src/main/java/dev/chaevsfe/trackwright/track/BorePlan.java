@@ -360,7 +360,7 @@ public record BorePlan(
             }
             above = above.above();
         }
-        return false;
+        return level.isOutsideBuildHeight(above);
     }
 
     private static boolean standsAlone(Level level, Set<BlockPos> all, List<BlockPos> under, BlockPos cell, BlockState state) {
