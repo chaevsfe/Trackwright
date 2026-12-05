@@ -257,7 +257,7 @@ public final class BlockMiner {
                 BlockState state = level.getBlockState(pos);
                 if (!level.mayInteract(player, pos)
                     || player.blockActionRestricted(level, pos, player.gameMode.getGameModeForPlayer())
-                    || !PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(level, player, pos, state, null)) {
+                    || !PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(level, player, pos, state, level.getBlockEntity(pos))) {
                     return new Problem(Refusal.PROTECTED, pos, state);
                 }
             }
