@@ -32,6 +32,11 @@ Icon
 The mod icon (assets/trackwright/icon.png) shows Create's standard track,
 rendered from Create Fly's own track model and textures, which are the Create
 team's art. The settings gear and the background are this project's own.
+The parts of the icon that come from Create stay under Create's terms:
+Create's assets are All Rights Reserved by The Create Team / The Creators of
+Create (licence text: licenses/Create-LICENSE in Create Fly), not under the
+MIT License that covers Create's code or under the GNU General Public License
+above.
 
 Credits
 -------
