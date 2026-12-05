@@ -222,10 +222,10 @@ public final class PlacementRules {
         }
         BezierConnection bridge = extension.trackwright$bridged() ? extension.trackwright$curve() : null;
         if (bridge != null && level instanceof ServerLevel serverLevel) {
-            BlockPos refused = BridgePermission.refusedAt(serverLevel, player, info, bridge, pos1, pos2, axis1, axis2);
+            BridgePermission.Refused refused = BridgePermission.refusedAt(serverLevel, player, info, bridge, pos1, pos2, axis1, axis2);
             if (refused != null) {
-                extension.trackwright$setProtectedAt(refused);
-                return Messages.BORE_PROTECTED;
+                extension.trackwright$setProtectedAt(refused.pos());
+                return refused.paving() ? Messages.PAVING_PROTECTED : Messages.BORE_PROTECTED;
             }
         }
         BorePlan bore = extension.trackwright$bore();

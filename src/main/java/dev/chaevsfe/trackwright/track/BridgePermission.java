@@ -38,15 +38,18 @@ public final class BridgePermission {
     private BridgePermission() {
     }
 
-    public static @Nullable BlockPos refusedAt(ServerLevel level, Player player, PlacementInfo info, BezierConnection curve, BlockPos pos1, BlockPos pos2,
-                                               Vec3 axis1, Vec3 axis2) {
+    public record Refused(BlockPos pos, boolean paving) {
+    }
+
+    public static @Nullable Refused refusedAt(ServerLevel level, Player player, PlacementInfo info, BezierConnection curve, BlockPos pos1, BlockPos pos2,
+                                              Vec3 axis1, Vec3 axis2) {
         Block paving = paving(level, player, pos1);
         return BlockMiner.withWandsAside(player, () -> BlockMiner.withOffhandAside(player,
             () -> firstRefused(level, player, info, curve, pos1, pos2, axis1, axis2, paving)));
     }
 
-    private static @Nullable BlockPos firstRefused(ServerLevel level, Player player, PlacementInfo info, BezierConnection curve, BlockPos pos1,
-                                                   BlockPos pos2, Vec3 axis1, Vec3 axis2, @Nullable Block paving) {
+    private static @Nullable Refused firstRefused(ServerLevel level, Player player, PlacementInfo info, BezierConnection curve, BlockPos pos1,
+                                                  BlockPos pos2, Vec3 axis1, Vec3 axis2, @Nullable Block paving) {
         BlockPos origin = curve.bePositions.getFirst();
         Comparator<BlockPos> nearestFirst = Comparator.comparingDouble(pos -> pos.distSqr(origin));
         List<BlockPos> line = new ArrayList<>();
@@ -63,7 +66,7 @@ public final class BridgePermission {
                 ? ProperWaterloggedBlock.withWater(level, info.trackMaterial.getBlock().defaultBlockState(), pos)
                 : fakeTrack(level, pos);
             if (refused(level, player, pos, planned)) {
-                return pos;
+                return new Refused(pos, false);
             }
         }
         if (paving == null) {
@@ -80,7 +83,7 @@ public final class BridgePermission {
             BlockState state = level.getBlockState(pos);
             if (state.getBlock() != paving && state.canBeReplaced()
                 && refused(level, player, pos, ProperWaterloggedBlock.withWater(level, paving.defaultBlockState(), pos))) {
-                return pos;
+                return new Refused(pos, true);
             }
         }
         return null;
