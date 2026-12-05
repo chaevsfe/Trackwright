@@ -228,7 +228,7 @@ public record BorePlan(
             for (BlockPos column : columns) {
                 for (int h = beyond ? profile.up() + 1 : column.equals(seed) ? 1 : floor; h <= up; h++) {
                     BlockPos pos = column.above(h);
-                    if (onPath.contains(pos) || all.contains(pos)) {
+                    if (onPath.contains(pos) || all.contains(pos) || level.isOutsideBuildHeight(pos)) {
                         continue;
                     }
                     if (!level.isLoaded(pos)) {
@@ -458,7 +458,9 @@ public record BorePlan(
             boolean open = false;
             for (int i = 0; i < around.size() && !open; i++) {
                 BlockPos next = around.get(i);
-                if (!level.isLoaded(next)) {
+                if (level.isOutsideBuildHeight(next)) {
+                    open = true;
+                } else if (!level.isLoaded(next)) {
                     if (missing == null) {
                         missing = next.immutable();
                     }
