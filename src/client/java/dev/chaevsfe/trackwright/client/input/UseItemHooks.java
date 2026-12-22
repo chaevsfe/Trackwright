@@ -5,6 +5,7 @@ import com.zurrtum.create.client.content.trains.track.TrackBlockOutline.BezierPo
 import dev.chaevsfe.trackwright.client.guide.ClearBedPreview;
 import dev.chaevsfe.trackwright.client.guide.PickupPreview;
 import dev.chaevsfe.trackwright.client.guide.RadiusLock;
+import dev.chaevsfe.trackwright.client.guide.RailSplitPreview;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 
@@ -17,7 +18,8 @@ public final class UseItemHooks {
         if (player == null || player.isSpectator() || mc.level == null || mc.hitResult == null) {
             return false;
         }
-        if (PickupPreview.holding(player)) {
+        RailSplitPreview.countUse();
+        if (PickupPreview.holding(player) || RailSplitPreview.holding()) {
             return true;
         }
         if (CreateClickFirst.contraptionHit(mc)) {
@@ -25,6 +27,9 @@ public final class UseItemHooks {
         }
         BezierPointSelection curve = TrackBlockOutline.result;
         if (curve != null && PickupPreview.beforeUseItem(mc, player, curve)) {
+            return true;
+        }
+        if (curve != null && RailSplitPreview.beforeUseItem(mc, player, curve)) {
             return true;
         }
         if (curve == null && RadiusLock.beforeUseItem(mc, player)) {

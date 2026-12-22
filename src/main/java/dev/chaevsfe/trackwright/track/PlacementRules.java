@@ -433,7 +433,14 @@ public final class PlacementRules {
         }
     }
 
+    static BlockState flattened(BlockState state, Vec3 axis) {
+        return axis.y == 0 ? state : state.setValue(TrackBlock.SHAPE, axis.x != 0 ? TrackShape.XO : TrackShape.ZO);
+    }
+
     public static @Nullable BlockState guardSinglePlacement(@Nullable BlockState state, BlockPlaceContext context) {
+        if (context instanceof RailSplit.ShapeQuery) {
+            return state;
+        }
         Level level = context.getLevel();
         if (!level.isClientSide()) {
             BridgeSplit.forget();
@@ -451,7 +458,7 @@ public final class PlacementRules {
         }
         BlockPos pos = context.getClickedPos();
         Vec3 axis = axes.getFirst();
-        BlockState flat = axis.y == 0 ? state : state.setValue(TrackBlock.SHAPE, axis.x != 0 ? TrackShape.XO : TrackShape.ZO);
+        BlockState flat = flattened(state, axis);
         StraightConnections.Line line = StraightConnections.line(pos, new Vec3(axis.x, 0, axis.z));
         if (line == null || !StraightConnections.overlapsStraight(level, line, 0, 0, null, null)) {
             return state;
