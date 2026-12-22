@@ -17,6 +17,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
@@ -26,6 +27,8 @@ public final class RailSplitPreview {
     private static final String OUTLINE = "trackwright_rail_split";
     private static final int READY_COLOR = 0x5AC8FA;
     private static final int PROBLEM_COLOR = 0xEA5C2B;
+    private static final double RAIL_MIDDLE = 1 / 8.0;
+    private static final double SEGMENT = 0.5;
 
     private static int usesThisPress;
     private static boolean answered;
@@ -113,6 +116,15 @@ public final class RailSplitPreview {
         return aimed.verdict() == RailSplit.Verdict.TAKEN && aimed.cell().equals(clicked);
     }
 
+    private static Vec3 underCrosshair(LocalPlayer player, BezierPointSelection curve) {
+        Vec3 anchor = curve.vec();
+        Vec3 eye = player.getEyePosition();
+        Vec3 look = player.getLookAngle();
+        double distance = (anchor.y + RAIL_MIDDLE - eye.y) / look.y;
+        double along = eye.add(look.scale(distance)).subtract(anchor).dot(curve.direction());
+        return distance > 0 && Math.abs(along) <= SEGMENT ? anchor.add(curve.direction().scale(along)) : anchor;
+    }
+
     private static @Nullable Aimed aimed(Minecraft mc, LocalPlayer player, @Nullable BezierPointSelection curve) {
         if (curve == null || mc.level == null || player.isShiftKeyDown() || !player.mayBuild() || !RemoteSettings.splitsStraights()) {
             return null;
@@ -123,7 +135,7 @@ public final class RailSplitPreview {
         if (connection == null || !RailSplit.matches(held, connection)) {
             return null;
         }
-        RailSplit.Target target = RailSplit.target(connection, curve.vec());
+        RailSplit.Target target = RailSplit.target(connection, underCrosshair(player, curve));
         if (target == null || !RailClick.reaches(player, target.cell())) {
             return null;
         }
