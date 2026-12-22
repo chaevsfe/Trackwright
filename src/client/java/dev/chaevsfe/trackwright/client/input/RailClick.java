@@ -33,7 +33,7 @@ public final class RailClick {
             return;
         }
         BezierPointSelection curve = TrackBlockOutline.result;
-        if (RailSplitPreview.holding() || curve != null && !CreateClickFirst.contraptionHit(mc) && RailSplitPreview.beforeUseItem(mc, player, curve)) {
+        if (RailSplitPreview.holding(player) || curve != null && !CreateClickFirst.contraptionHit(mc) && RailSplitPreview.beforeUseItem(mc, player, curve)) {
             event.setSwingHand(false);
             event.setCanceled(true);
         }

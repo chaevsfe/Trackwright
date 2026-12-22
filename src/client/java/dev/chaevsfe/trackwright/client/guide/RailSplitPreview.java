@@ -1,5 +1,6 @@
 package dev.chaevsfe.trackwright.client.guide;
 
+import com.simibubi.create.AllTags.AllBlockTags;
 import com.simibubi.create.content.trains.track.BezierConnection;
 import com.simibubi.create.content.trains.track.TrackBlockEntity;
 import com.simibubi.create.content.trains.track.TrackBlockOutline;
@@ -50,8 +51,9 @@ public final class RailSplitPreview {
         lines = List.of();
     }
 
-    public static boolean holding() {
-        return answered;
+    public static boolean holding(LocalPlayer player) {
+        ItemStack held = player.getMainHandItem();
+        return answered && (held.isEmpty() || AllBlockTags.TRACKS.matches(held));
     }
 
     public static void countUse() {
