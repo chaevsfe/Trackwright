@@ -93,8 +93,8 @@ public final class TrackwrightClient {
         game.addListener(ItemTooltipEvent.class, event -> ClientMarkers.tooltip(event.getItemStack(), event.getToolTip()));
         game.addListener(EventPriority.LOWEST, false, PlayerInteractEvent.RightClickBlock.class, WidestTurnLock::beforeBlockUse);
         game.addListener(EventPriority.LOWEST, false, PlayerInteractEvent.RightClickBlock.class, BoreShaping::beforeBlockUse);
-        game.addListener(EventPriority.HIGH, false, InputEvent.InteractionKeyMappingTriggered.class, PickupPreview::onUseKey);
         game.addListener(EventPriority.HIGH, true, InputEvent.InteractionKeyMappingTriggered.class, RailClick::onUseKey);
+        game.addListener(EventPriority.HIGH, false, InputEvent.InteractionKeyMappingTriggered.class, PickupPreview::onUseKey);
         game.addListener(EventPriority.LOWEST, false, InputEvent.InteractionKeyMappingTriggered.class, UseItemHooks::onUseKey);
         game.addListener(InputEvent.MouseScrollingEvent.class, event -> {
             double wheel = event.getScrollDeltaY() != 0 ? event.getScrollDeltaY() : -event.getScrollDeltaX();
