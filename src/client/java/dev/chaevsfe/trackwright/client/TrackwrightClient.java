@@ -11,6 +11,7 @@ import dev.chaevsfe.trackwright.client.guide.BoreShaping;
 import dev.chaevsfe.trackwright.client.guide.ClearBedPreview;
 import dev.chaevsfe.trackwright.client.guide.PickupPreview;
 import dev.chaevsfe.trackwright.client.guide.RadiusLock;
+import dev.chaevsfe.trackwright.client.guide.RailSplitPreview;
 import dev.chaevsfe.trackwright.client.guide.TrackGuide;
 import dev.chaevsfe.trackwright.client.guide.TrackGuideHud;
 import dev.chaevsfe.trackwright.client.guide.UndoKey;
@@ -84,6 +85,7 @@ public final class TrackwrightClient implements ClientModInitializer {
             RadiusLock.reset();
             ClearBedPreview.reset();
             PickupPreview.reset();
+            RailSplitPreview.reset();
             TrainControlKeys.reset();
             ClientMarkers.reset();
         });
@@ -97,6 +99,7 @@ public final class TrackwrightClient implements ClientModInitializer {
             RadiusLock.reset();
             ClearBedPreview.reset();
             PickupPreview.reset();
+            RailSplitPreview.reset();
             TrainControlKeys.reset();
             ClientMarkers.reset();
         });
@@ -116,6 +119,7 @@ public final class TrackwrightClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(BoreShaping::tick);
         ClientTickEvents.END_CLIENT_TICK.register(ClearBedPreview::tick);
         ClientTickEvents.END_CLIENT_TICK.register(PickupPreview::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(RailSplitPreview::tick);
         ClientTickEvents.END_CLIENT_TICK.register(TrainControlKeys::tick);
         ClientTickEvents.END_CLIENT_TICK.register(ClientMarkers::tick);
         ItemTooltipCallback.EVENT.register(ClientMarkers::tooltip);
