@@ -11,11 +11,13 @@ import dev.chaevsfe.trackwright.client.guide.ClearBedPreview;
 import dev.chaevsfe.trackwright.client.guide.PickupPreview;
 import dev.chaevsfe.trackwright.client.guide.PickupPreview;
 import dev.chaevsfe.trackwright.client.guide.RadiusLock;
+import dev.chaevsfe.trackwright.client.guide.RailSplitPreview;
 import dev.chaevsfe.trackwright.client.guide.TrackGuide;
 import dev.chaevsfe.trackwright.client.guide.TrackGuideHud;
 import dev.chaevsfe.trackwright.client.guide.UndoKey;
 import dev.chaevsfe.trackwright.client.guide.WidestTurnLock;
 import dev.chaevsfe.trackwright.client.markers.ClientMarkers;
+import dev.chaevsfe.trackwright.client.input.RailClick;
 import dev.chaevsfe.trackwright.client.input.UseItemHooks;
 import dev.chaevsfe.trackwright.client.track.FarEnd;
 import dev.chaevsfe.trackwright.config.RemoteSettings;
@@ -84,6 +86,7 @@ public final class TrackwrightClient {
             BoreShaping.tick(mc);
             ClearBedPreview.tick(mc);
             PickupPreview.tick(mc);
+            RailSplitPreview.tick(mc);
             TrainControlKeys.tick(mc);
             ClientMarkers.tick(mc);
         });
@@ -91,6 +94,7 @@ public final class TrackwrightClient {
         game.addListener(EventPriority.LOWEST, false, PlayerInteractEvent.RightClickBlock.class, WidestTurnLock::beforeBlockUse);
         game.addListener(EventPriority.LOWEST, false, PlayerInteractEvent.RightClickBlock.class, BoreShaping::beforeBlockUse);
         game.addListener(EventPriority.HIGH, false, InputEvent.InteractionKeyMappingTriggered.class, PickupPreview::onUseKey);
+        game.addListener(EventPriority.HIGH, true, InputEvent.InteractionKeyMappingTriggered.class, RailClick::onUseKey);
         game.addListener(EventPriority.LOWEST, false, InputEvent.InteractionKeyMappingTriggered.class, UseItemHooks::onUseKey);
         game.addListener(InputEvent.MouseScrollingEvent.class, event -> {
             double wheel = event.getScrollDeltaY() != 0 ? event.getScrollDeltaY() : -event.getScrollDeltaX();
@@ -133,6 +137,7 @@ public final class TrackwrightClient {
         RadiusLock.reset();
         ClearBedPreview.reset();
         PickupPreview.reset();
+        RailSplitPreview.reset();
         TrainControlKeys.reset();
         ClientMarkers.reset();
     }

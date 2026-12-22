@@ -226,6 +226,10 @@ public final class TrackGuide {
             if (!pickup.isEmpty()) {
                 return pickup;
             }
+            List<Component> split = RailSplitPreview.lines();
+            if (!split.isEmpty()) {
+                return split;
+            }
             return UndoKey.live() && UndoKey.bound() ? GuideLines.undoHint() : List.of();
         }
         List<Component> lines = placementLines(player, stack, from);
