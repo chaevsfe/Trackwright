@@ -9,6 +9,7 @@ import dev.chaevsfe.trackwright.client.input.CreateClickFirst;
 import dev.chaevsfe.trackwright.client.input.RailClick;
 import dev.chaevsfe.trackwright.config.RemoteSettings;
 import dev.chaevsfe.trackwright.track.RailSplit;
+import dev.chaevsfe.trackwright.track.TrackItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -50,8 +51,9 @@ public final class RailSplitPreview {
         lines = List.of();
     }
 
-    public static boolean holding() {
-        return answered;
+    public static boolean holding(LocalPlayer player) {
+        ItemStack held = player.getMainHandItem();
+        return answered && (held.isEmpty() || TrackItems.isTrack(held));
     }
 
     public static void countUse() {

@@ -19,7 +19,7 @@ public final class UseItemHooks {
             return false;
         }
         RailSplitPreview.countUse();
-        if (PickupPreview.holding(player) || RailSplitPreview.holding()) {
+        if (PickupPreview.holding(player) || RailSplitPreview.holding(player)) {
             return true;
         }
         if (CreateClickFirst.contraptionHit(mc)) {
