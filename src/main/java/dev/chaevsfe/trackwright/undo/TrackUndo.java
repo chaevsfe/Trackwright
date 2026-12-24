@@ -17,6 +17,7 @@ import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.TagValueInput;
@@ -150,7 +151,7 @@ public final class TrackUndo {
         return now == cell.after && BlockSnapshots.sameKey(cell.afterKey, BlockSnapshots.key(level, pos));
     }
 
-    private static boolean restorable(ServerLevel level, BlockPos pos, PlacementRecord.Cell cell) {
+    private static boolean restorable(ServerLevel level, PlacementRecord record, BlockPos pos, PlacementRecord.Cell cell) {
         if (cell.mined()) {
             return false;
         }
@@ -164,6 +165,9 @@ public final class TrackUndo {
         if (cell.placed()) {
             return now != cell.before || !BlockSnapshots.sameKey(cell.beforeKey, BlockSnapshots.key(level, pos));
         }
+        if (otherHalfReturns(level, record, pos, cell)) {
+            return now.isAir();
+        }
         return now == cell.after
             && now != cell.before
             && cell.beforeEntity == null
@@ -171,10 +175,19 @@ public final class TrackUndo {
             && (cell.before.canBeReplaced() || cell.before.getBlock() == now.getBlock());
     }
 
+    private static boolean otherHalfReturns(ServerLevel level, PlacementRecord record, BlockPos pos, PlacementRecord.Cell cell) {
+        if (!(cell.before.getBlock() instanceof DoublePlantBlock)) {
+            return false;
+        }
+        BlockPos half = BlockSnapshots.upperHalf(cell.before) ? pos.below() : pos.above();
+        PlacementRecord.Cell other = record.cells.get(half);
+        return other != null && other.placed() && other.before.is(cell.before.getBlock()) && restorable(level, record, half, other);
+    }
+
     private static List<BlockPos> restored(ServerLevel level, PlacementRecord record) {
         List<BlockPos> cells = new ArrayList<>();
         for (Map.Entry<BlockPos, PlacementRecord.Cell> entry : record.cells.entrySet()) {
-            if (restorable(level, entry.getKey(), entry.getValue())) {
+            if (restorable(level, record, entry.getKey(), entry.getValue())) {
                 cells.add(entry.getKey());
             }
         }
