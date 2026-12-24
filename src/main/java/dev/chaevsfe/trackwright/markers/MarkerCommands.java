@@ -13,6 +13,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
 
+import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -54,9 +55,9 @@ public final class MarkerCommands {
         BlockPos to = box ? BlockPosArgument.getBlockPos(context, "to") : from;
         BlockPos min = BlockPos.min(from, to);
         BlockPos max = BlockPos.max(from, to);
-        long volume = (long) (max.getX() - min.getX() + 1) * (max.getY() - min.getY() + 1) * (max.getZ() - min.getZ() + 1);
-        if (volume > Markers.BOX_CAP) {
-            source.sendFailure(MarkerMessages.refusal(MarkerMessages.BOX_TOO_BIG, volume, Markers.BOX_CAP));
+        BigInteger volume = side(min.getX(), max.getX()).multiply(side(min.getY(), max.getY())).multiply(side(min.getZ(), max.getZ()));
+        if (volume.compareTo(BigInteger.valueOf(Markers.BOX_CAP)) > 0) {
+            source.sendFailure(MarkerMessages.refusal(MarkerMessages.BOX_TOO_BIG, volume.toString(), Markers.BOX_CAP));
             return 0;
         }
         ServerLevel level = source.getLevel();
@@ -83,6 +84,10 @@ public final class MarkerCommands {
         source.sendSuccess(() -> mark ? MarkerMessages.counted(MarkerMessages.DONE_MARK, MarkerMessages.DONE_MARK_ONE, done, skippedCount)
             : MarkerMessages.counted(MarkerMessages.DONE_UNMARK, MarkerMessages.DONE_UNMARK_ONE, done, skippedCount), true);
         return done;
+    }
+
+    private static BigInteger side(int min, int max) {
+        return BigInteger.valueOf((long) max - min + 1);
     }
 
     private static int countAround(CommandContext<CommandSourceStack> context) {
