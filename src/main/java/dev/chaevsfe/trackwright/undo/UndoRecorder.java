@@ -14,6 +14,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -84,6 +86,11 @@ public final class UndoRecorder {
             }
         }
 
+        boolean lostItsLowerHalf(BlockPos pos, BlockState before) {
+            PlacementRecord.Cell below = cells.get(pos.below());
+            return BlockSnapshots.upperHalf(before) && !before.canBeReplaced() && below != null && !below.placed() && below.before.is(before.getBlock());
+        }
+
         @Nullable PlacementRecord finish() {
             boolean changed = !charged.isEmpty();
             Set<BlockPos> tracks = new HashSet<>();
@@ -96,6 +103,9 @@ public final class UndoRecorder {
                 cell.afterConnections = BlockSnapshots.connections(level, pos);
                 if (!cell.placed()) {
                     continue;
+                }
+                if (lostItsLowerHalf(pos, cell.before)) {
+                    cell.before = Blocks.AIR.defaultBlockState();
                 }
                 changed |= cell.after != cell.before || !BlockSnapshots.sameKey(cell.beforeKey, cell.afterKey);
                 if (cell.after.getBlock() instanceof ITrackBlock) {
