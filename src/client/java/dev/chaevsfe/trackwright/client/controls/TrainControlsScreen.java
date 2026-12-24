@@ -56,7 +56,7 @@ public final class TrainControlsScreen extends Screen {
     private static final int OFF_COLOR = 0xFFEE9246;
     private static final int FOCUS_FILL = 0x40FFFFFF;
 
-    private record Row(int carriageNumber, @Nullable ControlTarget target, int y) {
+    private record Row(int carriageNumber, @Nullable ControlTarget target, int index) {
     }
 
     private final UUID trainId;
@@ -66,7 +66,9 @@ public final class TrainControlsScreen extends Screen {
     private int hiddenRows;
     private int top;
     private int left;
+    private int rowTop;
     private int hintY;
+    private int doneY;
 
     public TrainControlsScreen(UUID trainId, @Nullable ControlTarget focus, boolean listMode) {
         super(Component.translatable(TITLE));
@@ -85,7 +87,7 @@ public final class TrainControlsScreen extends Screen {
             initAssign();
         }
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
-            .bounds(width / 2 - 50, hintY + 16, 100, BUTTON_HEIGHT)
+            .bounds(width / 2 - 50, doneY, 100, BUTTON_HEIGHT)
             .build());
     }
 
@@ -114,12 +116,11 @@ public final class TrainControlsScreen extends Screen {
             .bounds(left, y, ASSIGN_WIDTH, BUTTON_HEIGHT)
             .build());
         hintY = y + BUTTON_HEIGHT + GAP + 2;
+        doneY = hintY + 16;
     }
 
     private void initList() {
         left = width / 2 - LIST_WIDTH / 2;
-        top = Math.max(8, height / 2 - 120);
-        int y = top + 20;
         ClientLevel level = minecraft.level;
         Train train = level == null ? null : TrainControlKeys.train(level, trainId);
         if (train != null && level != null) {
@@ -127,30 +128,41 @@ public final class TrainControlsScreen extends Screen {
                 CarriageContraptionEntity entity = TrainControlKeys.findCarriage(level, trainId, index);
                 List<ControlTarget> found = entity == null ? null : TrainControlKeys.controlsOn(entity);
                 if (found == null) {
-                    rows.add(new Row(index + 1, null, y + rows.size() * ROW_HEIGHT));
+                    rows.add(new Row(index + 1, null, rows.size()));
                     continue;
                 }
                 for (ControlTarget target : found) {
-                    rows.add(new Row(index + 1, target, y + rows.size() * ROW_HEIGHT));
+                    rows.add(new Row(index + 1, target, rows.size()));
                 }
             }
-            int shown = shownRows(rows.size(), height - y - GAP - 16 - BUTTON_HEIGHT - GAP);
-            hiddenRows = rows.size() - shown;
-            rows.subList(shown, rows.size()).clear();
-            for (Row row : rows) {
-                if (row.target() != null) {
-                    addRowButtons(row.target(), row.y());
-                }
+        }
+        int total = rows.size();
+        int shown = layOutRows(total, false);
+        if (shown < Math.min(total, MAX_ROWS)) {
+            shown = layOutRows(total, true);
+        }
+        hiddenRows = total - shown;
+        rows.subList(shown, total).clear();
+        for (Row row : rows) {
+            if (row.target() != null) {
+                addRowButtons(row.target(), rowY(row));
             }
-            y += shown * ROW_HEIGHT;
         }
-        if (rows.isEmpty()) {
-            y += ROW_HEIGHT;
-        }
-        if (hiddenRows > 0) {
-            y += MORE_HEIGHT;
-        }
-        hintY = y + GAP;
+    }
+
+    private int layOutRows(int total, boolean tight) {
+        int gap = tight ? 1 : GAP;
+        int hintHeight = tight ? 12 : 16;
+        top = tight ? 4 : Math.max(8, height / 2 - 120);
+        rowTop = top + (tight ? 12 : 20);
+        int shown = shownRows(total, height - rowTop - gap - hintHeight - BUTTON_HEIGHT - (tight ? 0 : GAP));
+        hintY = rowTop + Math.max(shown, 1) * ROW_HEIGHT + (shown < total ? MORE_HEIGHT : 0) + gap;
+        doneY = hintY + hintHeight;
+        return shown;
+    }
+
+    private int rowY(Row row) {
+        return rowTop + row.index() * ROW_HEIGHT;
     }
 
     private static int shownRows(int total, int room) {
@@ -207,7 +219,7 @@ public final class TrainControlsScreen extends Screen {
             for (Row row : rows) {
                 ControlTarget target = row.target();
                 if (target != null && target.same(focus)) {
-                    graphics.fill(left - 2, row.y() - 1, left + LIST_WIDTH + 2, row.y() + BUTTON_HEIGHT + 1, FOCUS_FILL);
+                    graphics.fill(left - 2, rowY(row) - 1, left + LIST_WIDTH + 2, rowY(row) + BUTTON_HEIGHT + 1, FOCUS_FILL);
                 }
             }
         }
@@ -242,7 +254,7 @@ public final class TrainControlsScreen extends Screen {
             graphics.drawCenteredString(font, empty, width / 2, top + 26, GREY);
         }
         for (Row row : rows) {
-            int textY = row.y() + (BUTTON_HEIGHT - font.lineHeight) / 2 + 1;
+            int textY = rowY(row) + (BUTTON_HEIGHT - font.lineHeight) / 2 + 1;
             ControlTarget target = row.target();
             if (target == null) {
                 graphics.drawString(font, Component.translatable(NOT_LOADED_ROW, row.carriageNumber()), left, textY, GREY);
@@ -258,7 +270,7 @@ public final class TrainControlsScreen extends Screen {
             }
         }
         if (hiddenRows > 0) {
-            int y = rows.isEmpty() ? top + 20 : rows.getLast().y() + ROW_HEIGHT;
+            int y = rowTop + rows.size() * ROW_HEIGHT;
             graphics.drawCenteredString(font, Component.translatable(MORE, hiddenRows), width / 2, y, GREY);
         }
     }
