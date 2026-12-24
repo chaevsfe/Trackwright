@@ -37,6 +37,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CarpetBlock;
 import net.minecraft.world.level.block.CocoaBlock;
 import net.minecraft.world.level.block.Fallable;
@@ -288,7 +289,7 @@ public final class Markers {
         }
         return level.mayInteract(player, pos)
             && !player.blockActionRestricted(level, pos, player.gameMode.getGameModeForPlayer())
-            && PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(level, player, pos, level.getBlockState(pos), level.getBlockEntity(pos));
+            && PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(level, player, pos, Blocks.STONE.defaultBlockState(), null);
     }
 
     private static InteractionResult onUseBlock(Player player, Level level, InteractionHand hand, BlockHitResult hit) {
