@@ -8,8 +8,10 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Comparator;
@@ -59,6 +61,10 @@ final class BlockSnapshots {
 
     static boolean fake(BlockState state) {
         return state.getBlock() instanceof FakeTrackBlock;
+    }
+
+    static boolean upperHalf(BlockState state) {
+        return state.getBlock() instanceof DoublePlantBlock && state.getValue(DoublePlantBlock.HALF) == DoubleBlockHalf.UPPER;
     }
 
     static boolean sameKey(@Nullable CompoundTag expected, @Nullable CompoundTag found) {
