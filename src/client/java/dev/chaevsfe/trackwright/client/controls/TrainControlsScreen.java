@@ -42,6 +42,7 @@ public final class TrainControlsScreen extends Screen {
     private static final int MAX_ROWS = 8;
     private static final int ROW_HEIGHT = 22;
     private static final int BUTTON_HEIGHT = 20;
+    private static final int MORE_HEIGHT = 12;
     private static final int TEXT_WIDTH = 200;
     private static final int STATE_WIDTH = 30;
     private static final int SWITCH_WIDTH = 50;
@@ -122,35 +123,41 @@ public final class TrainControlsScreen extends Screen {
         ClientLevel level = minecraft.level;
         Train train = level == null ? null : TrainControlKeys.train(level, trainId);
         if (train != null && level != null) {
-            int total = 0;
             for (int index = 0; index < train.carriages.size(); index++) {
                 CarriageContraptionEntity entity = TrainControlKeys.findCarriage(level, trainId, index);
                 List<ControlTarget> found = entity == null ? null : TrainControlKeys.controlsOn(entity);
                 if (found == null) {
-                    if (total++ < MAX_ROWS) {
-                        rows.add(new Row(index + 1, null, y));
-                        y += ROW_HEIGHT;
-                    }
+                    rows.add(new Row(index + 1, null, y + rows.size() * ROW_HEIGHT));
                     continue;
                 }
                 for (ControlTarget target : found) {
-                    if (total++ >= MAX_ROWS) {
-                        continue;
-                    }
-                    rows.add(new Row(index + 1, target, y));
-                    addRowButtons(target, y);
-                    y += ROW_HEIGHT;
+                    rows.add(new Row(index + 1, target, y + rows.size() * ROW_HEIGHT));
                 }
             }
-            hiddenRows = Math.max(0, total - MAX_ROWS);
+            int shown = shownRows(rows.size(), height - y - GAP - 16 - BUTTON_HEIGHT - GAP);
+            hiddenRows = rows.size() - shown;
+            rows.subList(shown, rows.size()).clear();
+            for (Row row : rows) {
+                if (row.target() != null) {
+                    addRowButtons(row.target(), row.y());
+                }
+            }
+            y += shown * ROW_HEIGHT;
         }
         if (rows.isEmpty()) {
             y += ROW_HEIGHT;
         }
         if (hiddenRows > 0) {
-            y += 12;
+            y += MORE_HEIGHT;
         }
         hintY = y + GAP;
+    }
+
+    private static int shownRows(int total, int room) {
+        if (total <= MAX_ROWS && total * ROW_HEIGHT <= room) {
+            return total;
+        }
+        return Math.min(total, Math.clamp((room - MORE_HEIGHT) / ROW_HEIGHT, 1, MAX_ROWS));
     }
 
     private void addRowButtons(ControlTarget target, int y) {
