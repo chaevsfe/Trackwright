@@ -167,7 +167,7 @@ public final class TrackUndo {
             return now != cell.before || !BlockSnapshots.sameKey(cell.beforeKey, BlockSnapshots.key(level, pos));
         }
         if (otherHalfReturns(level, record, pos, cell)) {
-            return now.isAir();
+            return now.isAir() || now == cell.before.getFluidState().createLegacyBlock();
         }
         return now == cell.after
             && now != cell.before
