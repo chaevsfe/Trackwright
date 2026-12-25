@@ -153,7 +153,7 @@ public final class UndoJournal {
         for (Map.Entry<BlockPos, PlacementRecord.Cell> entry : record.cells.entrySet()) {
             BlockPos pos = entry.getKey();
             PlacementRecord.Cell cell = entry.getValue();
-            if (!level.isLoaded(pos)) {
+            if (!cell.placed() || !level.isLoaded(pos)) {
                 continue;
             }
             BlockState now = level.getBlockState(pos);
@@ -163,11 +163,11 @@ public final class UndoJournal {
             boolean sameBlock = now.getBlock() == cell.after.getBlock();
             boolean sameShape = !now.hasProperty(TrackBlock.SHAPE) || !cell.after.hasProperty(TrackBlock.SHAPE)
                 || now.getValue(TrackBlock.SHAPE) == cell.after.getValue(TrackBlock.SHAPE);
-            boolean sameCurves = !cell.placed() || BlockSnapshots.connections(level, pos).equals(cell.afterConnections);
+            boolean sameCurves = BlockSnapshots.connections(level, pos).equals(cell.afterConnections);
             if (sameBlock && sameShape && sameCurves) {
                 cell.after = now;
                 cell.afterKey = BlockSnapshots.key(level, pos);
-            } else if (cell.placed()) {
+            } else {
                 record.changed = true;
             }
         }
