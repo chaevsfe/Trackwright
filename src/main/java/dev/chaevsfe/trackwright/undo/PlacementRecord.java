@@ -79,6 +79,7 @@ final class PlacementRecord extends UndoEntry {
     final Item trackItem;
     final @Nullable String refusal;
     boolean changed;
+    @Nullable ItemStack updatesAfter;
 
     PlacementRecord(
         ResourceKey<Level> dimension,

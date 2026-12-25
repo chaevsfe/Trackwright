@@ -155,6 +155,7 @@ public final class UndoRecorder {
             if (record != null) {
                 UndoJournal.push(serverPlayer, record);
                 if (serverLevel.captureBlockSnapshots) {
+                    record.updatesAfter = stack;
                     UndoJournal.awaitPlaceEvent(serverPlayer, record);
                 }
             }

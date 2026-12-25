@@ -8,6 +8,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.util.BlockSnapshot;
@@ -68,6 +69,44 @@ public final class UndoJournal {
                 return;
             }
         }
+    }
+
+    public static void neighboursUpdated(UseOnContext context) {
+        if (!(context.getPlayer() instanceof ServerPlayer player) || !(context.getLevel() instanceof ServerLevel level)) {
+            return;
+        }
+        Deque<UndoEntry> journal = JOURNALS.get(player.getUUID());
+        if (journal == null) {
+            return;
+        }
+        for (UndoEntry entry : journal) {
+            if (entry instanceof PlacementRecord record && record.updatesAfter == context.getItemInHand()) {
+                record.updatesAfter = null;
+                if (record.dimension.equals(level.dimension())) {
+                    readNeighbours(level, record);
+                }
+            }
+        }
+    }
+
+    private static void readNeighbours(ServerLevel level, PlacementRecord record) {
+        for (Map.Entry<BlockPos, PlacementRecord.Cell> entry : record.cells.entrySet()) {
+            BlockPos pos = entry.getKey();
+            PlacementRecord.Cell cell = entry.getValue();
+            if (cell.placed() || !level.isLoaded(pos)) {
+                continue;
+            }
+            BlockState now = level.getBlockState(pos);
+            if (sameBlock(now, cell.after)) {
+                cell.after = now;
+                cell.afterKey = BlockSnapshots.key(level, pos);
+            }
+        }
+    }
+
+    private static boolean sameBlock(BlockState now, BlockState after) {
+        return now.getBlock() == after.getBlock() && (!now.hasProperty(TrackBlock.SHAPE) || !after.hasProperty(TrackBlock.SHAPE)
+            || now.getValue(TrackBlock.SHAPE) == after.getValue(TrackBlock.SHAPE));
     }
 
     static @Nullable UndoEntry newest(ServerPlayer player) {
@@ -192,11 +231,8 @@ public final class UndoJournal {
             if (cell.optional()) {
                 continue;
             }
-            boolean sameBlock = now.getBlock() == cell.after.getBlock();
-            boolean sameShape = !now.hasProperty(TrackBlock.SHAPE) || !cell.after.hasProperty(TrackBlock.SHAPE)
-                || now.getValue(TrackBlock.SHAPE) == cell.after.getValue(TrackBlock.SHAPE);
             boolean sameCurves = BlockSnapshots.connections(level, pos).equals(cell.afterConnections);
-            if (sameBlock && sameShape && sameCurves) {
+            if (sameBlock(now, cell.after) && sameCurves) {
                 cell.after = now;
                 cell.afterKey = BlockSnapshots.key(level, pos);
             } else {

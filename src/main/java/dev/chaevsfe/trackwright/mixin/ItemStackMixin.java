@@ -3,6 +3,7 @@ package dev.chaevsfe.trackwright.mixin;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import dev.chaevsfe.trackwright.track.BridgeSplit;
+import dev.chaevsfe.trackwright.undo.UndoJournal;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
@@ -25,6 +26,7 @@ public abstract class ItemStackMixin {
 
     @Inject(method = "useOn", at = @At("RETURN"))
     private void trackwright$splitAfterPlace(UseOnContext context, CallbackInfoReturnable<InteractionResult> cir) {
+        UndoJournal.neighboursUpdated(context);
         BridgeSplit.used(context, cir.getReturnValue());
     }
 }
